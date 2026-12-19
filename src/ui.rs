@@ -941,11 +941,12 @@ impl App {
             .image(k.panel.id(), back, whole(), Color32::from_black_alpha(238));
         let left = Rect::from_min_size(back.min + vec2(26., 20.), vec2(W, back.height() - 28.));
         u.allocate_new_ui(UiBuilder::new().max_rect(left), |u| {
-            let size = vec2(W, (W - 28.) / k.coop.aspect_ratio() + 8.);
+            let tall = ((W - 28.) / k.coop.aspect_ratio()).min(156.);
+            let size = vec2(W, tall + 8.);
             let (r, _) = u.allocate_exact_size(size, Sense::hover());
             let id = Id::new("titre");
             let a = u.ctx().animate_bool_with_time(id, self.online, quick(0.18));
-            let logo = r.shrink2(vec2(14., 4.));
+            let logo = Rect::from_center_size(r.center(), vec2(tall * k.coop.aspect_ratio(), tall));
             u.painter()
                 .image(k.coop.id(), logo, whole(), Color32::WHITE);
             if a > 0. {

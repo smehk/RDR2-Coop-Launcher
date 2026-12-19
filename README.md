@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/readme/hero-en.webp" width="100%" alt="RDR2 Coop Launcher: play the Red Dead Redemption 2 story with a friend. Two riders meet in front of a setting sun.">
+  <img src="./assets/readme/hero-en.webp" width="100%" alt="RDR2 Coop Launcher: play the Red Dead Redemption 2 story with a friend. A cowboy rests by his horse in front of a low sun while a second rider arrives.">
 </p>
 
 <p align="center"><b>English</b> &nbsp;|&nbsp; <a href="README.fr.md">Français</a></p>
@@ -84,7 +84,8 @@ The program is written to `target\release\frontier.exe`.
 | `src/main.rs` | Detection, install, removal, backups, launch |
 | `src/ui.rs` | Interface |
 | `src/lang.rs` | English and French texts |
-| `assets/make_assets.py` | Draws the launcher's images |
+| `assets/make_assets.py` | Composes the launcher's images |
+| `assets/lettering.py` | Draws the logo and title letters |
 | `assets/make_fonts.py` | Builds the title font |
 | `assets/readme/make_readme.py` | Composes the images on this page |
 | `pack.zip`, `hashes` | Mod 0.9.2.1 and its checksums |
@@ -97,7 +98,7 @@ The program is written to `target\release\frontier.exe`.
 - **Mod:** rdr2-coop 0.9.2.1 by [BigCheeseThe3st](https://github.com/BigCheeseThe3st/rdr2-coop), [GPL v3](LICENSE-mod.txt)
 - **Script Hook RDR2:** Alexander Blade
 - **Fonts:** [Kelly Slab](assets/OFL-KellySlab.txt) and [Rokkitt](assets/OFL-Rokkitt.txt), SIL Open Font License. The title font is a modified Rokkitt.
-- **Artwork:** original, drawn in code for this project
+- **Artwork:** made for this project from [public-domain photographs](assets/photos/README.md) by Erwin E. Smith and from Nat Love's 1907 autobiography. The logo lettering was drawn for this project.
 - **Launcher:** [GNU GPL v3](LICENSE)
 
 This project is not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Red Dead Redemption and Red Dead Online are trademarks of their owner. You need to own the game.
