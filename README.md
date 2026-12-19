@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases"><img src="./assets/readme/download-en.webp" width="420" alt="Download for Windows"></a>
+  <a href="https://github.com/smehk/RDR2-Coop-Launcher/releases"><img src="./assets/readme/download-en.webp" width="420" alt="Download for Windows"></a>
 </p>
 
 <p align="center">
@@ -36,7 +36,7 @@ The mod must never be in the game folder when you play online. The launcher take
 
 **Then:**
 
-1. Both players download the same version from [Releases](../../releases) and open it.
+1. Both players download the same version from [Releases](https://github.com/smehk/RDR2-Coop-Launcher/releases) and open it.
 2. One picks **Host**, the other picks **Guest**. Use two different player names.
 3. Both click **Red Dead Coop Story** and load a Story save.
 4. The host presses <kbd>F10</kbd> twice, opens **Session**, then **Copy my join code**, and sends the code in private.

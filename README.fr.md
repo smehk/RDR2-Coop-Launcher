@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases"><img src="./assets/readme/download-fr.webp" width="420" alt="Télécharger pour Windows"></a>
+  <a href="https://github.com/smehk/RDR2-Coop-Launcher/releases"><img src="./assets/readme/download-fr.webp" width="420" alt="Télécharger pour Windows"></a>
 </p>
 
 <p align="center">
@@ -36,7 +36,7 @@ Le mod ne doit jamais se trouver dans le dossier du jeu quand tu joues en ligne.
 
 **Ensuite :**
 
-1. Les deux joueurs téléchargent la même version depuis les [Releases](../../releases) et l'ouvrent.
+1. Les deux joueurs téléchargent la même version depuis les [Releases](https://github.com/smehk/RDR2-Coop-Launcher/releases) et l'ouvrent.
 2. L'un choisit **Hébergeur**, l'autre **Invité**. Prenez deux pseudos différents.
 3. Les deux cliquent sur **Red Dead Coop histoire** et chargent une sauvegarde Histoire.
 4. L'hébergeur appuie deux fois sur <kbd>F10</kbd>, ouvre **Session**, puis **Copy my join code**, et envoie le code en privé.
