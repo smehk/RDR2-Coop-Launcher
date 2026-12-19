@@ -95,7 +95,7 @@ The program is written to `target\release\frontier.exe`.
 
 <h2><img src="./assets/readme/title-credits-en.webp" width="100%" alt="Credits"></h2>
 
-- **Mod:** rdr2-coop 0.9.2.1 by [BigCheeseThe3st](https://github.com/BigCheeseThe3st/rdr2-coop), [GPL v3](LICENSE-mod.txt)
+- **Mod:** rdr2-coop 0.9.2.1 by [BigCheeseThe3st](https://github.com/BigCheeseThe3st/rdr2-coop), [GPL v3](LICENSE)
 - **Script Hook RDR2:** Alexander Blade
 - **Fonts:** [Kelly Slab](assets/OFL-KellySlab.txt) and [Rokkitt](assets/OFL-Rokkitt.txt), SIL Open Font License. The title font is a modified Rokkitt.
 - **Artwork:** made for this project from [public-domain photographs](assets/photos/README.md) by Erwin E. Smith and from Nat Love's 1907 autobiography. The logo lettering was drawn for this project.
