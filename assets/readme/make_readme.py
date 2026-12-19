@@ -10,12 +10,21 @@ O = os.path.dirname(os.path.abspath(__file__))
 A, DOCS = os.path.dirname(O), os.path.join(O, "..", "..", "docs")
 sys.dont_write_bytecode = True
 sys.path.insert(0, A)
+import lettering
 import make_assets as art
 
 W = 2400  # shown at about 900 px
 BONE, ASH, HOT, INK = art.BONE, (184, 174, 166), (236, 8, 6), (0, 0, 0)
-head = lambda s: ImageFont.truetype(A + "/titre.ttf", s)
 text = lambda s: ImageFont.truetype(A + "/KellySlab-Regular.ttf", s)
+
+
+def title_at(im, t, x, y, height, limit=None, anchor="l", color=(255, 255, 255)):
+    """Hand-cut capitals; y is the middle of the capitals."""
+    m, up = lettering.word(t, height, seed=len(t) * 31 + ord(t[0]))
+    if limit and m.width > limit:
+        k = limit / m.width
+        return title_at(im, t, x, y, int(height * k), None, anchor, color)
+    im.paste(color, (round(x - (m.width / 2 if anchor == "m" else 10)), round(y - up - height / 2)), m)
 
 
 def save(im, name):
@@ -74,13 +83,10 @@ def hero(words, name):
     s = art.home()
     im = s.im.crop((0, 60, 2500, 1260)).resize((W, 1152), Image.LANCZOS)
     logo = Image.open(A + "/coop.png").convert("RGBA")
-    a = np.asarray(logo).copy()
-    a[a[..., 1] < 100, :3] = 0  # second line in ink: red would vanish into the sky
-    logo = Image.fromarray(a).resize((1010, round(1010 * logo.height / logo.width)), Image.LANCZOS)
-    im.paste(logo, (84, 130), logo)
-    d = ImageDraw.Draw(im)
-    d.text((110, 930), words[0], font=head(92), fill=(255, 255, 255))
-    d.text((112, 1042), words[1], font=text(46), fill=BONE)
+    logo = logo.resize((790, round(790 * logo.height / logo.width)), Image.LANCZOS)
+    im.paste(logo, (110, 110), logo)
+    title_at(im, words[0], 120, 968, 84)
+    ImageDraw.Draw(im).text((122, 1038), words[1], font=text(46), fill=BONE)
     save(torn(im), name)
 
 
@@ -107,7 +113,7 @@ def title(t, name):
     im = ink(W, 250)
     d = ImageDraw.Draw(im)
     frame(d, (60, 48, W - 60, 202))
-    d.text((W / 2, 126), t, font=head(96), fill=(255, 255, 255), anchor="mm")
+    title_at(im, t, W / 2, 126, 84, 2100, "m")
     save(torn(im), name)
 
 
@@ -124,7 +130,7 @@ def trails(words, name):
             im.paste(s, (x, y), s)
             if not i:
                 hand(d, (x, y, x + w, y + h))
-            d.text((x + 40, y + 78), big, font=head(58), fill=(255, 255, 255), anchor="lm")
+            title_at(im, big, x + 42, y + 78, 54, 620)
             d.text((x + 40, y + 146), small, font=text(42), fill=ASH, anchor="lm")
             if i:
                 cx, cy = x - 40, y + h / 2
@@ -139,35 +145,35 @@ def button(t, name):
     strip = Image.open(A + "/row.png").convert("RGBA").resize((1060, 118), Image.BICUBIC)
     im.paste(strip, (50, 36), strip)
     hand(d, (50, 36, 1110, 154))
-    d.text((580, 96), t, font=head(66), fill=(255, 255, 255), anchor="mm")
+    title_at(im, t, 580, 96, 62, 980, "m")
     save(torn(im, 20), name)
 
 
 def farewell(t, name):
     s = art.outlaw()
-    im = s.im.crop((0, 330, 2500, 1040)).resize((W, 682), Image.LANCZOS)
+    im = s.im.crop((0, 20, 2500, 730)).resize((W, 682), Image.LANCZOS)
     a = np.asarray(im).astype(float)
     x = np.arange(W)[None, :] + 320 * (art.smooth(W, 682, 120, 18) - .5)
     a *= np.clip((x - 1180) / 260, 0, 1)[..., None]
     im = Image.fromarray(a.astype("uint8"))
     d = ImageDraw.Draw(im)
-    d.text((110, 290), t[0], font=head(108), fill=(255, 255, 255), anchor="lm")
+    title_at(im, t[0], 110, 280, 112)
     d.text((112, 400), t[1], font=text(48), fill=BONE, anchor="lm")
     save(torn(im), name)
 
 
 EN = dict(
-    hero=("Play the story with a friend", "One click installs the coop mod. One click takes it off before you go online."),
+    hero=("PLAY THE STORY WITH A FRIEND", "One click installs the coop mod. One click takes it off before you go online."),
     trails=([("RED DEAD COOP STORY", "You click here"), ("MOD INSTALLED", "203 files checked"), ("STORY, TOGETHER", "Join with a private code")],
             [("RED DEAD ONLINE", "You click here"), ("MOD REMOVED", "Your settings are kept"), ("ONLINE, CLEAN", "The standard game starts")]),
     titles=dict(trails="TWO BUTTONS, TWO TRAILS", ride="RIDE TOGETHER", features="IN THE SADDLEBAG", safety="STAY OUT OF TROUBLE", build="BUILD IT YOURSELF", credits="CREDITS"),
-    button="DOWNLOAD FOR WINDOWS", bye=("See you on the trail", "Unofficial fan project. Bring your own game."))
+    button="DOWNLOAD FOR WINDOWS", bye=("SEE YOU ON THE TRAIL", "Unofficial fan project. Bring your own game."))
 FR = dict(
-    hero=("Joue l'histoire avec un ami", "Un clic installe le mod coop. Un clic le retire avant d'aller en ligne."),
+    hero=("JOUE L'HISTOIRE AVEC UN AMI", "Un clic installe le mod coop. Un clic le retire avant d'aller en ligne."),
     trails=([("RED DEAD COOP HISTOIRE", "Tu cliques ici"), ("MOD INSTALLÉ", "203 fichiers contrôlés"), ("L'HISTOIRE, À DEUX", "Connexion par code privé")],
             [("RED DEAD ONLINE", "Tu cliques ici"), ("MOD RETIRÉ", "Tes réglages sont gardés"), ("EN LIGNE, SANS MOD", "Le jeu standard se lance")]),
     titles=dict(trails="DEUX BOUTONS, DEUX PISTES", ride="CHEVAUCHER À DEUX", features="DANS LES SACOCHES", safety="ÉVITER LES ENNUIS", build="COMPILER", credits="CRÉDITS"),
-    button="TÉLÉCHARGER POUR WINDOWS", bye=("À bientôt sur la piste", "Projet de fan non officiel. Le jeu n'est pas fourni."))
+    button="TÉLÉCHARGER POUR WINDOWS", bye=("À BIENTÔT SUR LA PISTE", "Projet de fan non officiel. Le jeu n'est pas fourni."))
 
 for lang, t in (("en", EN), ("fr", FR)):
     hero(t["hero"], f"hero-{lang}")

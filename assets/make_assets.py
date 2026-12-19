@@ -1,10 +1,13 @@
-# Draws every image of the launcher from scratch. No third-party artwork is used.
+# Composes every image of the launcher. The figures come from public-domain photographs, see photos/README.md.
 # python make_assets.py   (needs numpy and Pillow, writes next to this file)
 import os
+import sys
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 O = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, O)
+import lettering
 rng = np.random.default_rng(1899)
 S = 2  # supersampling
 INK, RED, DEEP, SUN, GOLD, BONE, SKIN = (0, 0, 0), (214, 16, 14), (112, 6, 8), (246, 150, 34), (206, 138, 44), (240, 232, 220), (206, 112, 62)
@@ -71,34 +74,36 @@ class Sheet:
 
 
 # ------------------------------------------------------------------ riders
-HORSE = [(105, -211), (112, -224, 0), (118, -210), (130, -196), (147, -170), (156, -157), (155, -147), (145, -143), (133, -153), (120, -160), (110, -156), (103, -136), (101, -112), (94, -92), (92, -76), (89, -50), (86, -22), (88, -11), (95, 0, 0), (79, 0, 0), (79, -12), (77, -24), (76, -50), (70, -82), (40, -76), (0, -75), (-26, -86), (-36, -76), (-43, -58), (-51, -45), (-48, -20), (-45, -10), (-37, 0, 0), (-55, 0, 0), (-56, -12), (-59, -25), (-65, -49), (-61, -66), (-68, -90), (-72, -116), (-62, -142), (-40, -152), (-10, -147), (15, -146), (45, -155), (72, -180), (92, -202)]
-FAR_FRONT = [(84, -96), (106, -84), (118, -58), (112, -34), (100, -22), (106, -14, 0), (94, -12, 0), (98, -32), (102, -54), (90, -66), (66, -80)]
-FAR_HIND = [(-30, -90), (-26, -62), (-34, -46), (-24, -22), (-20, -10), (-12, 0, 0), (-29, 0, 0), (-32, -14), (-44, -44), (-48, -66), (-56, -92)]
-TAIL = [(-62, -140), (-76, -134), (-88, -106), (-92, -72), (-84, -36, 0), (-78, -62), (-74, -98), (-66, -118)]
-MANE = [(104, -214), (88, -208), (66, -184), (46, -160), (56, -150), (70, -160), (74, -148), (86, -172), (90, -164), (102, -192)]
+# Outlines traced over two public-domain photographs by Erwin E. Smith (Library of Congress).
+HORSE = [(691, 253, 0), (692, 266), (690, 279), (698, 273), (708, 255, 0), (708, 266), (704, 279), (712, 288), (720, 303), (727, 320), (733, 338), (738, 350), (745, 366), (742, 372), (740, 380), (728, 382), (716, 380), (708, 362), (699, 356), (684, 350), (676, 345), (668, 341), (658, 348), (645, 364), (632, 380), (616, 392), (604, 408), (598, 422), (592, 436), (586, 443), (570, 452), (567, 464), (563, 480), (560, 500), (557, 520), (556, 536), (555, 552), (556, 566), (560, 590), (564, 612, 0), (540, 612, 0), (538, 580), (538, 550), (539, 520), (538, 500), (537, 480), (534, 462), (530, 452), (518, 450), (505, 452), (490, 450), (478, 452), (470, 457), (462, 452), (440, 442), (424, 436), (412, 428), (402, 421), (392, 424), (388, 420), (378, 434), (370, 452), (358, 474), (350, 490), (345, 504), (343, 522), (343, 545), (343, 558), (352, 575), (360, 600, 0), (333, 600, 0), (330, 580), (327, 560), (327, 545), (328, 528), (326, 508), (323, 490), (321, 470), (319, 445), (318, 420), (316, 395), (315, 372), (316, 355), (322, 340), (332, 330), (348, 323), (365, 317), (382, 313), (396, 315), (404, 317), (425, 315), (440, 317), (455, 315), (450, 304), (446, 298), (450, 296), (460, 305), (468, 315), (474, 322), (490, 322), (502, 318), (506, 310), (514, 302), (522, 298), (520, 290), (526, 286), (534, 286), (533, 294), (538, 300), (548, 308), (556, 317), (570, 318), (582, 313), (590, 310), (600, 308), (612, 302), (628, 294), (645, 285), (660, 280), (672, 276), (680, 274), (686, 262)]
+SEATED = [(584, 459, 0), (600, 456, 0), (600, 442), (603, 434), (614, 429), (625, 430), (630, 438), (631, 454, 0), (645, 458, 0), (640, 461), (628, 462, 0), (629, 468), (631, 477), (629, 483), (630, 490), (627, 500), (632, 510), (640, 522), (645, 536), (652, 546), (660, 554), (668, 560), (676, 562), (678, 570), (672, 580), (678, 584), (672, 592), (650, 604), (620, 612), (582, 612), (570, 594), (562, 575), (560, 558), (559, 544), (562, 525), (566, 508), (574, 498), (586, 488), (592, 480), (590, 476, 0), (600, 477), (601, 463, 0), (592, 461)]
+REINS = [([(716, 378), (716, 400), (718, 440), (718, 480), (716, 540), (714, 604)], 5, 4), ([(732, 380), (733, 420), (733, 500), (731, 560), (731, 606)], 2, 4)]
+MOUNTED = [(407, 262), (411, 260), (419, 260), (422, 265), (424, 274, 0), (433, 274, 0), (430, 281), (424, 286), (422, 290), (422, 298), (428, 303), (433, 314), (435, 324), (434, 338), (436, 344, 0), (442, 350), (452, 350), (456, 349), (461, 344, 0), (462, 354), (462, 362), (464, 372), (462, 384), (461, 400), (460, 420), (458, 436), (455, 450), (448, 458), (446, 475), (445, 500), (447, 536, 0), (437, 536, 0), (434, 500), (432, 470), (427, 457), (418, 458), (412, 470), (410, 500), (409, 536, 0), (398, 536, 0), (400, 500), (401, 475), (398, 455), (386, 452), (374, 472), (354, 494), (334, 516, 0), (346, 480), (352, 455), (354, 430), (352, 405), (356, 388), (366, 376), (380, 370), (384, 362), (389, 354), (387, 349), (389, 343), (380, 343, 0), (381, 330), (383, 315), (387, 303), (396, 294), (398, 290), (407, 288), (402, 282), (395, 278), (396, 274, 0), (408, 273, 0)]
 
 
-def rider(s, x, y, k, flip, wave):
-    s.t = lambda p: (x + p[0] * k * (-1 if flip else 1), y + p[1] * k)
-    for part in (FAR_FRONT, FAR_HIND, TAIL, HORSE, MANE):
-        s.shape(part, INK)
-    s.shape([(-34, -168), (-12, -170), (-6, -158), (-12, -146), (-34, -146), (-40, -157)], INK)  # bedroll
-    s.shape([(-8, -158), (48, -164), (54, -150), (30, -138), (-6, -140)], INK)  # saddle
-    s.shape([(6, -168), (30, -172), (50, -146), (54, -122), (44, -92), (58, -82, 0), (56, -74, 0), (32, -76, 0), (28, -120), (8, -140)], INK)  # leg
-    s.shape([(4, -160), (-14, -120), (-18, -100, 0), (6, -106), (22, -120, 0), (30, -150)], INK)  # coat
-    s.shape([(2, -150), (0, -184), (4, -212), (18, -222), (32, -218), (42, -204), (42, -180), (36, -152)], INK)  # torso
-    s.shape([(12, -214), (14, -236), (28, -242), (36, -232), (35, -222), (30, -212)], INK)  # head
-    hat = (0, 0)
-    if wave:  # hat held high as a greeting
-        s.stroke([(12, -208), (-8, -228), (-6, -262)], 13, 8, INK)
-        hat = (-34, -30)
-        s.shape([(10, -232), (14, -246), (30, -246), (36, -232), (24, -226)], INK)
-    h = lambda q: [(a + hat[0], b + hat[1], *r) for a, b, *r in q]
-    s.shape(h([(-4, -240), (8, -235), (24, -232), (44, -236), (56, -244), (48, -230), (24, -226), (2, -230)]), INK)
-    s.shape(h([(10, -232), (11, -250), (18, -257), (26, -253), (34, -256), (39, -248), (40, -232)]), INK)
-    s.stroke([(38, -206), (52, -186), (72, -176)], 12, 6, INK)  # rein arm
-    s.stroke([(70, -176), (100, -166), (140, -156)], 2, 2, INK)
-    s.t = lambda p: p
+def cut_out(s, photo, shapes, strokes, at, k, lit):
+    """Prints a photograph as ink: black silhouette, a few worn highlights and a warm rim."""
+    (px, py), (x, y) = at
+    place = lambda p: (x + (p[0] - px) * k, y + (p[1] - py) * k, *p[2:])
+    m = Sheet(s.w, s.h)
+    for q in shapes:
+        m.shape([place(p) for p in q], (255, 255, 255))
+    for q, a, b in strokes:
+        m.stroke([place(p) for p in q], a * k, b * k, (255, 255, 255))
+    mask = m.im.convert("L").filter(ImageFilter.GaussianBlur(1.2))
+    g = Image.open(f"{O}/photos/{photo}.jpg").convert("L")
+    f = k * S
+    g = g.transform(m.im.size, Image.AFFINE, (1 / f, 0, px - x / k, 0, 1 / f, py - y / k), Image.BICUBIC)
+    a = np.asarray(g, float)
+    local = np.asarray(g.filter(ImageFilter.GaussianBlur(26 * k)), float)
+    W, H = m.im.size
+    light = np.clip((a - local * .55 - lit + (smooth(W, H, 5, 5) - .5) * 26) / 14, 0, 1)
+    e = np.asarray(mask, float) / 255
+    rim = np.clip(e - np.roll(np.asarray(mask, float) / 255, (4, -3), (0, 1)), 0, 1) * (smooth(W, H, 26, 26) > .4)
+    ink = np.array([104, 12, 8]) * light[..., None]
+    ink = ink * (1 - rim[..., None]) + np.array([224, 74, 22]) * rim[..., None]
+    s.im = Image.fromarray((np.asarray(s.im) * (1 - e[..., None]) + ink * e[..., None]).clip(0, 255).astype("uint8"))
+    s.d = ImageDraw.Draw(s.im)
 
 
 def grass(s, x0, x1, ground, tall, n):
@@ -109,139 +114,127 @@ def grass(s, x0, x1, ground, tall, n):
 
 def home():
     w, h = 1250, 800
-    s = Sheet(w, h, RED)
-    yy, xx = np.mgrid[0:h * S, 0:w * S] / S
-    sky = np.asarray(s.im).astype(float)
-    sky *= (.86 + .24 * smooth(w * S, h * S, 420, 46) + .1 * np.clip(1 - yy / 500, 0, 1))[..., None]
-    # sun laid down in dry, curved brush strokes
-    cx, cy, R = 862, 326, 272
-    r = np.hypot(xx - cx, yy - cy)
-    ring = np.asarray(Image.fromarray(rng.random((1, 150)).astype("float32"), "F").resize((1200, 1), Image.BICUBIC))[0]
-    dry = ring[np.clip(r * 2.2 + 26 * smooth(w * S, h * S, 260, 260), 0, 1199).astype(int)]
-    edge = R + 10 * (smooth(w * S, h * S, 70, 30) - .5) + 34 * (dry - .62) * (np.sin(np.arctan2(yy - cy, xx - cx) * 2 + 1) > -.2)
-    a = np.clip((edge - r) * .8, 0, 1) * np.where(r > R * .86, np.clip((dry - .3) * 5, 0, 1), 1)
-    glow = np.array(SUN) * (1 - .16 * np.clip((yy - cy) / R, -1, 1))[..., None] + np.array([6, 34, 20]) * np.clip(1 - r / 190, 0, 1)[..., None]
-    sky = sky * (1 - a[..., None]) + glow * a[..., None]
+    s = Sheet(w, h, (222, 17, 22))
+    W, H = w * S, h * S
+    yy, xx = np.mgrid[0:H, 0:W] / S
+    wash = smooth(W, H, 330, 210) * .6 + smooth(W, H, 60, 50) * .25 + smooth(W, H, 9, 9) * .15
+    sky = np.asarray(s.im).astype(float) * (.84 + .28 * wash)[..., None]
+    # low sun, rolled on with a dry brush
+    cx, cy, R = 892, 372, 300
+    r = np.hypot(xx - cx, (yy - cy) * 1.06)
+    turn = np.arctan2(yy - cy, xx - cx)
+    ring = np.asarray(Image.fromarray(rng.random((1, 260)).astype("float32"), "F").resize((1600, 1), Image.BICUBIC))[0]
+    dry = ring[np.clip(r * 3 + 20 * np.sin(turn * 2) + 9 * smooth(W, H, 120, 120), 0, 1599).astype(int)]
+    worn = dry + .5 * (smooth(W, H, 34, 34) - .5)
+    a = np.clip((R + 22 * (worn - .5) - r) * .8, 0, 1) * np.where(r > R * .88, np.clip((worn - .2 - (r / R - .88) * 2.6) * 7, 0, 1), 1)
+    sun = np.array([246, 152, 34]) * (.93 + .1 * smooth(W, H, 80, 80))[..., None]
+    sky = sky * (1 - a[..., None]) + sun * a[..., None]
+    # one far range, printed in the colour of the sky
+    ridge = np.interp(np.arange(W) / S, *np.array([(0, 452), (120, 446), (210, 424), (250, 428), (330, 440), (520, 444), (610, 430), (664, 404), (690, 408), (724, 392), (760, 410), (842, 424), (930, 418), (1010, 398), (1052, 366), (1078, 372), (1108, 350), (1150, 378), (1250, 396)]).T)
+    ridge = ridge + 7 * (smooth(W, 4, 10, 2)[0] - .5) + 3 * (smooth(W, 4, 4, 2)[0] - .5)
+    far = np.clip((yy * S - ridge * S) / 2, 0, 1)[..., None]
+    sky = sky * (1 - far) + np.array([196, 26, 18]) * (.9 + .2 * wash)[..., None] * far
     s.im = Image.fromarray(np.clip(sky, 0, 255).astype("uint8"))
     s.d = ImageDraw.Draw(s.im)
-    # two ranges of mesas
-    for color, base, mesas in [((204, 44, 18), 440, [(470, 120, 92), (742, 70, 120), (850, 34, 150), (1060, 150, 104)]), ((132, 10, 10), 468, [(560, 90, 66), (1004, 60, 88), (1180, 90, 128)])]:
-        for x, b, t in mesas:
-            s.shape([(x - b * 2.1, base + 60, 0), (x - b * 1.25, base - t * .3, 0), (x - b * 1.02, base - t * .38, 0), (x - b * .93, base - t, 0), (x - b * .3, base - t * 1.05, 0), (x + b * .2, base - t * .98, 0), (x + b * .9, base - t, 0), (x + b, base - t * .42, 0), (x + b * 1.3, base - t * .3, 0), (x + b * 2.3, base + 60, 0)], color, False)
-        s.shape([(0, base + 8), (300, base - 8), (700, base + 6), (1000, base - 6), (1250, base + 4), (1250, 620, 0), (0, 620, 0)], color)
-    ground = lambda x: 472 - 20 * np.sin((x - 380) / 270) - 8 * np.sin(x / 71) + np.maximum(0, 560 - x) * .02
+    ground = lambda x: 468 - 10 * np.sin((x - 300) / 260) - 4 * np.sin(x / 61) - np.maximum(0, x - 900) * .03
+    cut_out(s, "stray-man", [MOUNTED], [], ((410, 520), (634, ground(634) + 6)), .66, 92)
     s.shape([(0, 800)] + [(x, ground(x)) for x in range(0, 1256, 5)] + [(1250, 800)], INK, False)
-    # cactus and telegraph line
-    for x, k in ((1196, 1.0), (546, .62)):
-        g = ground(x) + 6
-        s.stroke([(x, g), (x - 1, g - 70 * k), (x, g - 142 * k)], 20 * k, 17 * k, INK)
-        s.stroke([(x, g - 58 * k), (x - 30 * k, g - 62 * k), (x - 36 * k, g - 84 * k), (x - 35 * k, g - 112 * k)], 14 * k, 12 * k, INK)
-        s.stroke([(x, g - 76 * k), (x + 26 * k, g - 78 * k), (x + 34 * k, g - 96 * k), (x + 33 * k, g - 130 * k)], 13 * k, 11 * k, INK)
-    s.rough(1.1)
-    rider(s, 690, ground(690) + 5, 1.04, False, False)
-    rider(s, 1034, ground(1034) + 5, 1.04, True, True)
-    grass(s, 0, 1250, ground, 19, 900)
-    grass(s, 600, 1080, ground, 30, 130)
-    for x, y, k in ((610, 170, 11), (646, 152, 8), (1030, 108, 9)):
-        s.stroke([(x - k * 1.6, y - k * .5), (x - k * .7, y - k * .7), (x, y)], 1, 2.6, INK)
-        s.stroke([(x, y), (x + k * .7, y - k * .8), (x + k * 1.7, y - k * .4)], 2.6, 1, INK)
+    cut_out(s, "horse-wrangler", [HORSE, SEATED], REINS, ((530, 604), (930, ground(930) + 14)), 1.06, 78)
+    s.shape([(0, 800)] + [(x, ground(x) + 10) for x in range(0, 1256, 5)] + [(1250, 800)], INK, False)
+    grass(s, 0, 1250, lambda x: ground(x) + 3, 15, 1500)
+    grass(s, 560, 1250, lambda x: ground(x) + 8, 26, 420)
+    s.rough(.3)
+    return s
+
+
+# ------------------------------------------------------------------ portrait
+# Nat Love, cowboy, photographed for his 1907 autobiography (public domain). Traced in pixels of the full scan.
+BODY = [(1182, 545, 0), (1205, 490), (1250, 410), (1300, 250), (1385, 130), (1490, 72), (1612, 56), (1740, 90), (1824, 165), (1862, 270), (1850, 380), (1830, 430), (1844, 490), (1812, 516), (1790, 530), (1772, 552), (1742, 562), (1738, 620), (1700, 645), (1700, 664), (1760, 705), (1830, 730), (1880, 780), (1910, 850), (1922, 960), (1940, 1060), (1950, 1180), (1994, 1208), (1992, 1245), (1970, 1270), (1962, 1370), (1930, 1430), (1912, 1440), (1926, 1520), (1944, 1640), (1966, 1720), (1972, 2000, 0), (985, 2000, 0), (1004, 1800), (1056, 1740), (1066, 1690), (1062, 1600), (1030, 1602), (985, 1580), (970, 1520), (980, 1460), (1024, 1420), (1030, 1300), (1050, 1150), (1080, 1000), (1110, 860), (1150, 760), (1190, 730), (1270, 700), (1330, 668), (1346, 620), (1290, 602)]
+GAPS = [[(1236, 1332), (1278, 1324), (1264, 1400), (1216, 1452), (1204, 1440)], [(1206, 1512), (1200, 1580), (1152, 1624), (1156, 1574)]]
+FACE = [(1446, 400), (1480, 366), (1560, 344), (1640, 366), (1664, 440), (1662, 540), (1640, 610), (1625, 660), (1600, 740), (1530, 770), (1480, 700), (1476, 610), (1450, 520)]
+HANDS = [[(1800, 1350), (1850, 1310), (1918, 1316), (1924, 1400), (1890, 1470), (1800, 1480)], [(1064, 1545), (1140, 1550), (1168, 1700), (1170, 1800), (1060, 1800)]]
+HAT = [(1182, 545, 0), (1205, 490), (1250, 410), (1300, 250), (1385, 130), (1490, 72), (1612, 56), (1740, 90), (1824, 165), (1862, 270), (1850, 400), (1826, 440), (1780, 330), (1700, 275), (1600, 250), (1500, 280), (1400, 360), (1290, 480)]
+PALE = [[(1345, 690), (1420, 690), (1520, 800), (1620, 700), (1720, 725), (1600, 820), (1540, 840), (1572, 1000), (1560, 1060), (1500, 1176), (1440, 1156), (1396, 1080), (1440, 960), (1470, 850), (1390, 800)], [(1200, 1400), (1500, 1440), (1800, 1400), (1800, 1480), (1500, 1600), (1220, 1600)]]
+
+
+def outlaw():
+    w, h = 1250, 800
+    s = Sheet(w, h)
+    W, H = w * S, h * S
+    # dry brush sky: red on black in wide horizontal strokes
+    tone = smooth(W, H, 420, 22) * .55 + smooth(W, H, 110, 7) * .3 + smooth(W, H, 26, 5) * .15
+    yy = np.mgrid[0:H, 0:W][0] / H
+    for y in (.31, .67):
+        tone = tone - .34 * np.exp(-(((yy + .012 * (smooth(W, H, 300, 60) - .5)) - y) / .012) ** 2)
+    bg = np.where(tone[..., None] > .5, RED, np.where(tone[..., None] > .42, (120, 6, 8), (26, 1, 2)))
+    k, (x, y), (px, py) = .47, (925, 22), (1530, 56)
+    place = lambda p: (x + (p[0] - px) * k, y + (p[1] - py) * k, *p[2:])
+
+    def mask(shapes, gaps=(), soft=1.):
+        m = Sheet(w, h)
+        for q in shapes:
+            m.shape([place(p) for p in q], (255, 255, 255))
+        for q in gaps:
+            m.shape([place(p) for p in q], INK)
+        return np.asarray(m.im.convert("L").filter(ImageFilter.GaussianBlur(soft)), float)[..., None] / 255
+
+    f = k * S / .8  # the stored scan is cropped at x 880 and reduced to 80 %
+    g = Image.open(O + "/photos/nat-love.jpg").convert("L")
+    g = g.transform((W, H), Image.AFFINE, (1 / f, 0, (px - 880) * .8 - x / k * .8, 0, 1 / f, py * .8 - y / k * .8), Image.BICUBIC)
+    a = np.asarray(g.filter(ImageFilter.GaussianBlur(4.2)), float)
+    a = a + 1.1 * (a - np.asarray(g.filter(ImageFilter.GaussianBlur(17)), float)) + (smooth(W, H, 6, 6) - .5) * 16
+
+    def print_in(steps):
+        """Flat inks, darkest first, each one starting at a grey level."""
+        out = np.zeros((H, W, 3))
+        for level, color in steps:
+            e = np.clip((a - level) / 5, 0, 1)[..., None]
+            out = out * (1 - e) + np.array(color) * e
+        return out
+
+    fig = print_in([(72, (96, 6, 8)), (112, (196, 14, 14)), (168, (236, 60, 34)), (206, BONE)])
+    for zone, soft, steps in (
+        (PALE, 3, [(64, (86, 22, 16)), (104, (176, 120, 88)), (150, BONE)]),
+        ([FACE, *HANDS], 5, [(54, (50, 18, 12)), (88, (98, 46, 26)), (138, (146, 78, 44)), (196, (206, 134, 88))]),
+    ):
+        e = mask(zone, (), soft)
+        fig = fig * (1 - e) + print_in(steps) * e
+    # the brim is blank in the old print: dark felt, hatched towards the hair, light along its edge
+    e = mask([HAT], (), 2)
+    inner = mask([[(1520 + (a - 1520) * .955, 330 + (b - 330) * .95, *c) for a, b, *c in HAT]], (), 3)
+    grain = smooth(W, H, 70, 9) * .6 + smooth(W, H, 14, 6) * .4
+    felt = np.where((grain + .3 * (np.mgrid[0:H, 0:W][0] / (330 * S)))[..., None] < .56, np.array((92, 8, 8)), np.array((14, 2, 2)))
+    lit = np.where((smooth(W, H, 40, 40) > .24)[..., None], np.array(BONE), np.array((196, 14, 14)))
+    fig = fig * (1 - e) + (felt * inner + lit * (1 - inner)) * e
+    outline = np.asarray(Image.fromarray((mask([BODY], GAPS)[..., 0] * 255).astype("uint8")).filter(ImageFilter.MaxFilter(13)), float)[..., None] / 255
+    e = mask([BODY], GAPS)
+    e = np.asarray(Image.fromarray((e[..., 0] * 255).astype("uint8")).filter(ImageFilter.MinFilter(9)), float)[..., None] / 255
+    out = bg * (1 - outline)
+    out = out * (1 - e) + fig * e
+    s.im = Image.fromarray(out.clip(0, 255).astype("uint8"))
+    s.d = ImageDraw.Draw(s.im)
     s.rough(.35)
     return s
 
 
-# ------------------------------------------------------------------ outlaw
-def outlaw():
-    w, h = 1250, 800
-    s = Sheet(w, h, (150, 6, 8))
-    W, H = w * S, h * S
-    tone = smooth(W, H, 300, 26) * .6 + smooth(W, H, 90, 9) * .4
-    bg = np.where(tone[..., None] > .56, RED, np.where(tone[..., None] > .4, (166, 8, 10), (84, 3, 5)))
-    s.im = Image.fromarray(bg.astype("uint8"))
-    s.d = ImageDraw.Draw(s.im)
-    c = 935
-    m = lambda pts: [(2 * c - p[0], *p[1:]) for p in pts]
-    # hair and coat
-    s.shape([(836, 280), (818, 380), (826, 470), (880, 520), (990, 520), (1044, 470), (1052, 380), (1034, 280)], INK)
-    s.shape([(600, 830, 0), (628, 700), (690, 606), (800, 552), (860, 500), (1010, 500), (1070, 552), (1180, 606), (1240, 700), (1270, 830, 0)], INK)
-    # face between brim and scarf: warm light from the right
-    s.shape([(850, 262), (850, 340), (862, 392), (935, 400), (1008, 392), (1020, 340), (1020, 262)], (122, 48, 28))
-    s.shape([(944, 262), (950, 330), (940, 400), (1008, 392), (1020, 340), (1020, 262)], SKIN)
-    s.shape([(846, 250, 0), (846, 318), (890, 314), (935, 324), (980, 312), (1024, 316), (1024, 250, 0)], INK)  # shade of the brim
-    for f in (lambda q: q, m):
-        s.shape(f([(862, 330), (892, 326), (922, 340), (900, 350), (874, 346)]), INK)
-        s.shape(f([(870, 337), (894, 333), (917, 342), (897, 347), (878, 344)]), BONE)
-        s.shape(f([(888, 332), (904, 334), (905, 344), (897, 348), (889, 344)]), INK)
-        s.shape(f([(850, 312, 0), (850, 326), (884, 327), (928, 345, 0), (935, 330, 0), (935, 312, 0)]), INK)
-    s.stroke([(1000, 338), (1012, 334)], 3, 1, INK)
-    s.stroke([(998, 344), (1012, 346)], 3, 1, INK)
-    # scarf over the nose
-    s.shape([(842, 356), (890, 350), (935, 336), (980, 350), (1028, 356), (1024, 430), (1010, 492), (978, 560), (940, 628, 0), (892, 566), (860, 492), (846, 430)], RED)
-    s.shape([(842, 356), (890, 352), (912, 400), (900, 480), (916, 560), (940, 628, 0), (892, 566), (860, 492), (846, 430)], DEEP)
-    for q, a, b in [([(935, 340), (944, 380), (938, 420)], 4, 1), ([(1022, 396), (990, 416), (952, 418)], 5, 1), ([(1016, 440), (984, 462), (946, 470)], 6, 1), ([(1000, 494), (974, 512), (944, 520)], 6, 1), ([(850, 396), (880, 420), (912, 424)], 5, 1), ([(858, 456), (888, 474), (916, 478)], 6, 1)]:
-        s.stroke(q, a, b, INK)
-    for x, y in [(972, 378), (1000, 380), (962, 440), (992, 436), (968, 490), (950, 548), (970, 536), (872, 386), (874, 440), (890, 506), (916, 600)]:
-        s.shape([(x - 4, y), (x, y - 5), (x + 4, y), (x, y + 5)], BONE)
-    # knot tails
-    s.shape([(1030, 430), (1060, 452), (1092, 500, 0), (1064, 496), (1074, 530, 0), (1040, 494), (1020, 460)], RED)
-    # hat
-    s.shape([(806, 250), (812, 160), (834, 98), (872, 70), (908, 74), (935, 84), (964, 73), (1000, 68), (1038, 98), (1058, 160), (1064, 250)], INK)
-    s.shape([(966, 84), (1000, 78), (1030, 106), (1046, 158), (1050, 200), (1010, 208), (1012, 156), (998, 112)], DEEP)
-    s.stroke([(1010, 82), (1036, 116), (1050, 172)], 2, 7, BONE)
-    s.stroke([(935, 98), (924, 130), (930, 168)], 6, 1, DEEP)
-    s.shape([(806, 206), (860, 222), (935, 228), (1010, 222), (1064, 206), (1066, 240), (1010, 256), (935, 262), (860, 256), (804, 240)], RED)
-    s.shape([(806, 206), (860, 222), (910, 227), (910, 260), (860, 256), (804, 240)], DEEP)
-    s.shape([(664, 206), (700, 216), (790, 244), (935, 256), (1080, 244), (1170, 216), (1206, 206), (1180, 258), (1092, 300), (1010, 314), (935, 318), (860, 314), (778, 300), (690, 258)], INK)
-    s.stroke([(1200, 212), (1150, 236), (1078, 256), (1000, 266)], 7, 1, BONE)
-    s.stroke([(1176, 256), (1110, 286), (1030, 302)], 5, 1, RED)
-    s.stroke([(676, 216), (730, 240), (800, 258)], 2, 5, RED)
-    # coat: lapels, folds, rim light
-    s.shape([(1024, 520), (1066, 560), (1040, 640), (990, 800, 0), (1060, 800, 0), (1112, 690), (1128, 590), (1080, 548)], (44, 8, 8))
-    s.shape(m([(1024, 520), (1066, 560), (1040, 640), (990, 800, 0), (1060, 800, 0), (1112, 690), (1128, 590), (1080, 548)]), (30, 4, 5))
-    s.stroke([(1078, 560), (1168, 606), (1226, 690), (1248, 790)], 2, 9, BONE)
-    s.stroke([(1148, 640), (1176, 710), (1184, 800)], 8, 2, RED)
-    s.stroke([(1066, 566), (1048, 640), (1000, 780)], 5, 2, RED)
-    s.stroke([(700, 620), (662, 690), (648, 790)], 2, 7, RED)
-    s.stroke([(800, 570), (824, 650), (866, 760)], 2, 5, DEEP)
-    # cartridge belt
-    P, Q = np.array([742, 596]), np.array([1010, 812])
-    u = (Q - P) / np.hypot(*(Q - P))
-    v = np.array([-u[1], u[0]])
-    at = lambda a, b: tuple(P + u * a + v * b)
-    s.shape([at(-20, -27), at(360, -27), at(360, 27), at(-20, 27)], (92, 34, 16), False)
-    s.shape([at(-20, 4), at(360, 4), at(360, 15), at(-20, 15)], INK, False)
-    for i in range(16):
-        a = i * 22 - 8
-        s.shape([at(a, -22), at(a + 5, -36), at(a + 12, -36), at(a + 17, -22)], BONE if i % 3 else SUN)
-        s.shape([at(a, -22), at(a + 17, -22), at(a + 17, 24), at(a, 24)], GOLD, False)
-        s.shape([at(a + 11, -22), at(a + 17, -22), at(a + 17, 24), at(a + 11, 24)], (92, 46, 14), False)
-        s.shape([at(a + 2, -20), at(a + 5, -20), at(a + 5, 20), at(a + 2, 20)], (250, 206, 120), False)
-    s.rough(.9)
-    return s
-
-
 # ------------------------------------------------------------------ lettering
-def logo(word, name):
-    """RDR2 over COOP or ONLINE, in the title typeface, worn like wood type."""
-    W, H = 2200, 900
-    white, red = Image.new("L", (W, H)), Image.new("L", (W, H))
-
-    def line(t, box, img):
-        f = ImageFont.truetype(O + "/titre.ttf", 800)
-        x0, y0, x1, y1 = f.getbbox(t)
-        g = Image.new("L", (x1 - x0, y1 - y0))
-        ImageDraw.Draw(g).text((-x0, -y0), t, font=f, fill=255)
-        img.paste(g.resize((box[2] - box[0], box[3] - box[1]), Image.LANCZOS), box[:2])
-
-    line("RDR2", (60, 50, W - 60, 460), white)
-    line(word, (60, 510, W - 60, 850), red)
-    grain = smooth(W, H, 5, 5) * .5 + smooth(W, H, 22, 22) * .5
-    ink = lambda m: np.clip((np.asarray(m.filter(ImageFilter.GaussianBlur(5)), float) / 255 - .5 + (grain - .5) * .34) * 9, 0, 1)
-    specks = np.clip((smooth(W, H, 9, 6) * .6 + smooth(W, H, 60, 34) * .4 - .2) * 14, 0, 1)
-    a, b = ink(white) * specks, ink(red) * specks
-    k = np.maximum(a, b)
-    col = (a[..., None] * np.array(BONE) + b[..., None] * np.array([226, 12, 10])) / np.maximum(a + b, 1e-3)[..., None]
-    out = Image.fromarray(np.dstack([col, k * 255]).clip(0, 255).astype("uint8"))
-    out.resize((900, round(900 * H / W)), Image.LANCZOS).save(f"{O}/{name}.png", optimize=True)
+def logo(text, name):
+    """RDR2 over COOP or ONLINE, in two packed lines on a worn black block."""
+    W, M = 1640, 64
+    rows, y = [], M
+    for i, (t, h) in enumerate((("RDR2", 640), (text, 540))):
+        m, up = lettering.word(t, h, W - 2 * M, seed=1899 + i)
+        rows.append((m, y - up, i))
+        y += h + 22
+    H = y - 22 + M
+    both = [Image.new("L", (W, H)) for _ in rows]
+    for m, top, i in rows:
+        both[i].paste(m, (M - 10, top))
+    a, b = (np.asarray(m, float) / 255 for m in both)
+    back = np.asarray(lettering.plate(ImageChops.lighter(*both), 34), float)
+    col = a[..., None] * np.array([255, 255, 255]) + b[..., None] * np.array([240, 6, 4])
+    out = Image.fromarray(np.dstack([col, np.maximum(back, np.maximum(a, b) * 255)]).clip(0, 255).astype("uint8"))
+    out.resize((820, round(820 * H / W)), Image.LANCZOS).save(f"{O}/{name}.png", optimize=True)
 
 
 def page(s):

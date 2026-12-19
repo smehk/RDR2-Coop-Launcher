@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/readme/hero-fr.webp" width="100%" alt="RDR2 Coop Launcher : joue l'histoire de Red Dead Redemption 2 avec un ami. Deux cavaliers se retrouvent devant un soleil couchant.">
+  <img src="./assets/readme/hero-fr.webp" width="100%" alt="RDR2 Coop Launcher : joue l'histoire de Red Dead Redemption 2 avec un ami. Un cow-boy se repose près de son cheval devant un soleil bas, un second cavalier arrive.">
 </p>
 
 <p align="center"><a href="README.md">English</a> &nbsp;|&nbsp; <b>Français</b></p>
@@ -84,7 +84,8 @@ Le programme se trouve dans `target\release\frontier.exe`.
 | `src/main.rs` | Détection, installation, retrait, copies, lancement |
 | `src/ui.rs` | Interface |
 | `src/lang.rs` | Textes français et anglais |
-| `assets/make_assets.py` | Dessine les images du launcher |
+| `assets/make_assets.py` | Compose les images du launcher |
+| `assets/lettering.py` | Dessine les lettres du logo et des titres |
 | `assets/make_fonts.py` | Produit la police des titres |
 | `assets/readme/make_readme.py` | Compose les images de cette page |
 | `pack.zip`, `hashes` | Mod 0.9.2.1 et ses empreintes |
@@ -97,7 +98,7 @@ Le programme se trouve dans `target\release\frontier.exe`.
 - **Mod :** rdr2-coop 0.9.2.1 de [BigCheeseThe3st](https://github.com/BigCheeseThe3st/rdr2-coop), [GPL v3](LICENSE-mod.txt)
 - **Script Hook RDR2 :** Alexander Blade
 - **Polices :** [Kelly Slab](assets/OFL-KellySlab.txt) et [Rokkitt](assets/OFL-Rokkitt.txt), SIL Open Font License. La police des titres est une version modifiée de Rokkitt.
-- **Illustrations :** originales, dessinées par du code pour ce projet
+- **Illustrations :** réalisées pour ce projet à partir de [photos du domaine public](assets/photos/README.md) d'Erwin E. Smith et de l'autobiographie de Nat Love (1907). Les lettres du logo ont été dessinées pour ce projet.
 - **Launcher :** [GNU GPL v3](LICENSE)
 
 Ce projet n'est ni affilié à Rockstar Games ou Take-Two Interactive, ni approuvé par eux. Red Dead Redemption et Red Dead Online sont des marques de leur propriétaire. Il faut posséder le jeu.
