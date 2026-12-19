@@ -38,7 +38,7 @@ Le mod ne doit jamais se trouver dans le dossier du jeu quand tu joues en ligne.
 
 1. Les deux joueurs téléchargent la même version depuis les [Releases](https://github.com/smehk/RDR2-Coop-Launcher/releases) et l'ouvrent.
 2. L'un choisit **Hébergeur**, l'autre **Invité**. Prenez deux pseudos différents.
-3. Les deux cliquent sur **Red Dead Coop histoire** et chargent une sauvegarde Histoire.
+3. Les deux cliquent sur **Red Dead Coop histoire**, puis **Installer le mod et lancer le jeu** (ensuite, simplement **Lancer le jeu**), et chargent une sauvegarde Histoire.
 4. L'hébergeur appuie deux fois sur <kbd>F10</kbd>, ouvre **Session**, puis **Copy my join code**, et envoie le code en privé.
 5. L'invité copie le code, appuie deux fois sur <kbd>F10</kbd>, puis choisit **Join with the code I copied**.
 
@@ -46,8 +46,10 @@ Le mod ne doit jamais se trouver dans le dossier du jeu quand tu joues en ligne.
 
 - **Il trouve ton jeu.** Les installations Steam, Epic Games et Rockstar sont détectées toutes seules.
 - **Il protège tes sauvegardes.** Ta progression Histoire est copiée avant chaque installation, et peut être restaurée.
-- **Il contrôle chaque fichier.** Les 203 fichiers du mod sont comparés à des empreintes connues. Ceux qui manquent ou ont changé se réparent.
+- **Il contrôle chaque fichier.** Tous les fichiers du mod sont comparés à des empreintes connues. Ceux qui manquent ou ont changé se réparent.
 - **Il simplifie les réglages.** Profil de connexion, missions, monde partagé et touches en jeu, dans un seul menu.
+- **Il se met à jour seul.** À chaque ouverture, il cherche une version plus récente sur GitHub, contrôle son empreinte SHA-256 et redémarre dessus. Chaque version contient sa version du mod, mise en place à la prochaine installation.
+- **Il laisse changer d'avis.** Le mod s'active ou se désactive sans lancer le jeu, et un lancement s'annule pendant 5 secondes.
 - **Il parle français et anglais.** Il suit Windows, et FR / EN en haut à droite permet d'en changer.
 
 <h2><img src="./assets/readme/title-safety-fr.webp" width="100%" alt="Éviter les ennuis"></h2>
@@ -77,6 +79,8 @@ Le programme se trouve dans `target\release\frontier.exe`.
 <br>
 
 - `windres`, fourni par [llvm-mingw](https://github.com/mstorsjo/llvm-mingw), ajoute l'icône. Sans lui, la compilation fonctionne quand même.
+- Pour publier une mise à jour, augmente la version dans `Cargo.toml` et `launcher.rc`, puis publie une Release portant ce numéro, avec l'exe joint sous le nom `RDR2-Coop-Launcher.exe`. Les launchers ne voient que les Releases publiques.
+- Pour une nouvelle version du mod, remplace aussi `pack.zip`, `hashes` et `source-mod.zip`, et change `MOD` dans `src/main.rs`.
 - Le test d'installation utilise un faux dossier de jeu et télécharge Script Hook RDR2. Pour réutiliser une copie existante, donne le chemin de son zip dans `HOOK_TEST`.
 
 | Chemin | Contenu |

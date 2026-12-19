@@ -10,6 +10,7 @@ use std::{
 };
 use winreg::{enums::*, RegKey};
 mod lang;
+mod maj;
 mod ui;
 use lang::{tf, tr};
 type R<T> = Result<T, Box<dyn std::error::Error>>;
@@ -17,6 +18,7 @@ const INI: &str = "scripts/RDR2Coop.ini";
 const DLL: &str = "dinput8.dll";
 const SHR: &str = "ScriptHookRDR2.dll";
 const SHHASH: &str = "a3be69dcd33e6cffe316d7c17ee5c4f7fcedf0c7b7fa8cf68177398e6594c39f";
+const MOD: &str = "0.9.2.1";
 const PACK: &[u8] = include_bytes!("../pack.zip");
 const MODSRC: &[u8] = include_bytes!("../source-mod.zip");
 const STORES: [&str; 3] = ["Epic Games", "Steam", "Rockstar"];
@@ -219,6 +221,23 @@ fn log(msg: &str) {
         let _ = writeln!(f, "{}  {}", now(), msg);
     }
 }
+fn fetch(url: &str, size: &str, secs: &str, from: &str) -> R<Vec<u8>> {
+    // Les versions de contrôle passent aussi par un serveur local.
+    let proto = if cfg!(feature = "shot") {
+        "=https,http"
+    } else {
+        "=https"
+    };
+    let out = cmd(sys("curl.exe"))
+        .args(["--fail", "--silent", "--show-error", "--location"])
+        .args(["--proto", proto, "--max-time", secs])
+        .args(["--max-filesize", size, "-e", from, url])
+        .output()?;
+    if !out.status.success() {
+        return Err(String::from_utf8_lossy(&out.stderr).trim().into());
+    }
+    Ok(out.stdout)
+}
 fn hook() -> R<Vec<u8>> {
     let p = data().join("ScriptHook.zip");
     if let Ok(b) = fs::read(&p) {
@@ -226,31 +245,21 @@ fn hook() -> R<Vec<u8>> {
             return Ok(b);
         }
     }
-    let out = cmd(sys("curl.exe"))
-        .args([
-            "--fail",
-            "--silent",
-            "--show-error",
-            "--location",
-            "--proto",
-            "=https",
-            "--max-time",
-            "70",
-            "--max-filesize",
-            "8000000",
-            "-e",
-            "https://www.dev-c.com/rdr2/scripthookrdr2/",
-            "https://www.dev-c.com/files/ScriptHookRDR2_1.0.1491.17.zip",
-        ])
-        .output()?;
-    if !out.status.success() || hash(&out.stdout) != SHHASH {
+    let out = fetch(
+        "https://www.dev-c.com/files/ScriptHookRDR2_1.0.1491.17.zip",
+        "8000000",
+        "70",
+        "https://www.dev-c.com/rdr2/scripthookrdr2/",
+    )
+    .unwrap_or_default();
+    if hash(&out) != SHHASH {
         return Err(
             "ScriptHook officiel indisponible ou empreinte différente. Installation bloquée."
                 .into(),
         );
     }
-    put(&p, &out.stdout)?;
-    Ok(out.stdout)
+    put(&p, &out)?;
+    Ok(out)
 }
 fn unzip(z: &mut zip::ZipArchive<Cursor<&[u8]>>, n: &str) -> R<Vec<u8>> {
     let mut b = vec![];
@@ -395,6 +404,19 @@ impl Game {
             .or_else(|_| fs::read_to_string(self.saved()))
             .unwrap_or_default()
     }
+    /// Fichiers posés par la dernière installation : une nouvelle version du mod sait les remplacer.
+    fn placed(&self) -> Vec<(String, String)> {
+        fs::read_to_string(self.home().join("fichiers.txt"))
+            .unwrap_or_default()
+            .lines()
+            .filter_map(|l| l.split_once(' '))
+            .filter(|(_, n)| {
+                let mut parts = Path::new(n).components();
+                parts.all(|c| matches!(c, std::path::Component::Normal(_)))
+            })
+            .map(|(h, n)| (n.into(), h.into()))
+            .collect()
+    }
     fn valid(&self) -> R<()> {
         safe(&self.dir)?;
         if !self.dir.is_absolute()
@@ -434,6 +456,7 @@ impl Game {
     }
     fn check(&self, repair: bool) -> R<()> {
         self.valid()?;
+        let placed = self.placed();
         let allow="amd_ags_x64.dll bink2w64.dll dxilconv7.dll eossdk-win64-shipping.dll ffx_fsr2_api_dx12_x64.dll ffx_fsr2_api_vk_x64.dll ffx_fsr2_api_x64.dll nvlowlatencyvk.dll nvngx_dlss.dll oo2core_5_win64.dll steam_api64.dll steam_api.dll rdr2.exe playrdr2.exe";
         for sub in ["", "scripts", "RDR2Coop"] {
             let start = self.dir.join(sub);
@@ -457,6 +480,14 @@ impl Game {
                         } else if ["lml", "mods", "plugins"].contains(&low.as_str()) {
                             return Err(tf("Dossier tiers : {}", &[&rel]).into());
                         }
+                        continue;
+                    }
+                    let old = placed.iter().find(|(n, _)| n.eq_ignore_ascii_case(&rel));
+                    let ours = match old {
+                        Some((n, h)) => n == INI || hash(&fs::read(&p)?) == *h,
+                        None => false,
+                    };
+                    if ours {
                         continue;
                     }
                     if let Some((n, h)) = manifest().find(|(n, _)| n.eq_ignore_ascii_case(&rel)) {
@@ -486,12 +517,18 @@ impl Game {
     }
     fn verify(&self) -> R<String> {
         self.check(false)?;
-        for (n, _) in manifest() {
-            if !self.dir.join(n).is_file() {
+        for (n, h) in manifest() {
+            let p = self.dir.join(n);
+            if !p.is_file() {
                 return Err(tf("Absent : {}", &[&n]).into());
             }
+            if n != INI && hash(&fs::read(p)?) != h {
+                return Err(
+                    "Une version plus ancienne du mod est en place. Installe le mod.".into(),
+                );
+            }
         }
-        Ok("Mod vérifié : les 203 fichiers sont en place.".into())
+        Ok("Mod vérifié : tous les fichiers sont en place.".into())
     }
     fn install(&self, c: &Config, repair: bool) -> R<String> {
         idle()?;
@@ -543,37 +580,50 @@ impl Game {
                 put(&self.saved(), &b)?
             }
         }
+        // Fichiers de l'ancienne version du mod qui n'existent plus dans la nouvelle.
+        for (n, h) in self.placed() {
+            let p = self.dir.join(&n);
+            let gone = manifest().all(|(m, _)| !m.eq_ignore_ascii_case(&n));
+            if gone && p.is_file() && hash(&fs::read(&p)?) == h {
+                fs::remove_file(p)?;
+                log(&tf("Retrait {}", &[&n]));
+            }
+        }
         self.verify()?;
-        put(&self.home().join("managed"), b"0.9.2.1")?;
-        Ok("Mod installé et vérifié, réglages enregistrés.".into())
+        let list = include_bytes!("../hashes");
+        put(&self.home().join("fichiers.txt"), list)?;
+        put(&self.home().join("managed"), MOD.as_bytes())?;
+        Ok("Mod activé et vérifié, réglages enregistrés.".into())
     }
     fn remove(&self) -> R<String> {
         idle()?;
         self.check(false)?;
-        let mut list = manifest().collect::<Vec<_>>();
-        list.sort_by_key(|(n, _)| *n != DLL);
-        for (n, h) in list {
+        let mut list = self.placed();
+        list.extend(manifest().map(|(n, h)| (n.into(), h.into())));
+        list.sort_by_key(|(n, _)| n != DLL);
+        for (n, _) in &list {
             let p = self.dir.join(n);
             if p.try_exists()? {
                 let b = fs::read(&p)?;
                 if n == INI {
                     put(&self.saved(), &b)?
-                } else if hash(&b) != h {
-                    return Err(n.into());
+                } else if !list.iter().any(|(m, h)| m == n && *h == hash(&b)) {
+                    return Err(n.as_str().into());
                 }
                 fs::remove_file(p)?;
                 log(&tf("Retrait {}", &[&n]))
             }
         }
         self.check(false)?;
-        for (n, _) in manifest() {
+        for (n, _) in &list {
             if self.dir.join(n).try_exists()? {
                 return Err(tf("Retrait incomplet : {}", &[&n]).into());
             }
         }
-        Ok("Mod retiré. Profil et sauvegardes conservés.".into())
+        Ok("Mod désactivé. Tes réglages et tes sauvegardes sont conservés.".into())
     }
-    fn launch(&self, online: bool) -> R<String> {
+    /// `start` laisse le temps d'annuler : une fois l'ordre envoyé à la boutique, il est trop tard.
+    fn launch(&self, online: bool, start: impl FnOnce() -> bool) -> R<String> {
         idle()?;
         self.valid()?;
         let found = detect();
@@ -605,9 +655,17 @@ impl Game {
             }
             _ => cmd(self.dir.join("PlayRDR2.exe")),
         };
+        if !start() {
+            return Ok(if online {
+                "Lancement annulé. Le mod est désactivé."
+            } else {
+                "Lancement annulé. Le mod est activé."
+            }
+            .into());
+        }
         run.current_dir(&self.dir).spawn()?;
         Ok(if online {
-            "Mod retiré, le jeu se lance. Choisis Online dans le menu du jeu."
+            "Le jeu se lance sans le mod. Choisis Online dans le menu du jeu."
         } else {
             "Le jeu se lance. Charge une sauvegarde Histoire."
         }
@@ -631,28 +689,28 @@ fn init() -> R<()> {
     )?;
     Ok(())
 }
-fn lock() -> R<fs::File> {
+fn lock(name: &str) -> R<fs::File> {
     use std::os::windows::fs::OpenOptionsExt;
     Ok(fs::OpenOptions::new()
         .write(true)
         .create(true)
         .truncate(false)
         .share_mode(0)
-        .open(data().join("session.lock"))
+        .open(data().join(name))
         .map_err(|_| "Une opération est déjà en cours.")?)
 }
-fn action(game: Game, c: Config, id: usize, restore: P) -> R<String> {
-    let _guard = lock()?;
+fn action(game: Game, c: Config, id: usize, restore: P, start: impl FnOnce() -> bool) -> R<String> {
+    let _guard = lock("session.lock")?;
     game.valid()?;
     idle()?;
     match id {
         0 => {
             game.install(&c, false)?;
-            game.launch(false)
+            game.launch(false, start)
         }
         1 => {
             game.remove()?;
-            game.launch(true)
+            game.launch(true, start)
         }
         2 => game.install(&c, false),
         3 => game.install(&c, true),
@@ -737,7 +795,6 @@ mod tests {
         c.host = true;
         c.name = "Test".into();
         g.install(&c, false)?;
-        assert_eq!(manifest().count(), 203);
         assert!(initial(&g).host);
         put(&g.dir.join("RDR2Coop.asi"), b"altered")?;
         assert!(g.remove().is_err());
@@ -760,7 +817,43 @@ mod tests {
         put(&profiles().join("test/SRDR30001"), b"apres")?;
         g.restore(&f)?;
         assert_eq!(fs::read(profiles().join("test/SRDR30001"))?, b"avant");
-        g.remove()?;
+        // Nouvelle version du mod : l'ancien fichier est remplacé, celui qui a disparu est retiré.
+        g.install(&c, false)?;
+        let (kept, gone) = (
+            g.dir.join("RDR2Coop.asi"),
+            g.dir.join("RDR2Coop/ancien.dll"),
+        );
+        let list = fs::read_to_string(g.home().join("fichiers.txt"))?
+            .lines()
+            .filter(|l| !l.ends_with(" RDR2Coop.asi"))
+            .map(|l| format!("{l}\n"))
+            .collect::<String>();
+        let v0 = hash(b"v0");
+        let list = format!("{list}{v0} RDR2Coop.asi\n{v0} RDR2Coop/ancien.dll\n");
+        put(&g.home().join("fichiers.txt"), list.as_bytes())?;
+        for remove in [false, true] {
+            put(&g.home().join("fichiers.txt"), list.as_bytes())?;
+            put(&kept, b"v0")?;
+            put(&gone, b"v0")?;
+            assert!(g.verify().is_err());
+            if remove {
+                g.remove()?;
+                assert!(!kept.exists() && !gone.exists());
+            } else {
+                g.install(&c, false)?;
+                assert!(hash(&fs::read(&kept)?) != v0 && !gone.exists());
+            }
+        }
+        // Lancement annulé : le mod change bien d'état, mais rien ne démarre.
+        for (id, there) in [(1, false), (0, true), (5, false)] {
+            let m = action(g.clone(), c.clone(), id, P::new(), || false)?;
+            assert_eq!(m.starts_with("Lancement annulé"), id < 2);
+            assert_eq!(g.dir.join(DLL).exists(), there);
+        }
+        // Sans annulation, le programme part : whoami tient ici la place du jeu.
+        fs::copy(sys("whoami.exe"), g.dir.join("PlayRDR2.exe"))?;
+        let g = Game { store: 2, ..g };
+        assert!(action(g, c, 1, P::new(), || true)?.starts_with("Le jeu se lance sans le mod"));
         Ok(())
     }
 }

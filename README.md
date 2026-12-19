@@ -38,7 +38,7 @@ The mod must never be in the game folder when you play online. The launcher take
 
 1. Both players download the same version from [Releases](https://github.com/smehk/RDR2-Coop-Launcher/releases) and open it.
 2. One picks **Host**, the other picks **Guest**. Use two different player names.
-3. Both click **Red Dead Coop Story** and load a Story save.
+3. Both click **Red Dead Coop Story**, then **Install the mod and start the game** (later on, just **Start the game**), and load a Story save.
 4. The host presses <kbd>F10</kbd> twice, opens **Session**, then **Copy my join code**, and sends the code in private.
 5. The guest copies the code, presses <kbd>F10</kbd> twice, then picks **Join with the code I copied**.
 
@@ -46,8 +46,10 @@ The mod must never be in the game folder when you play online. The launcher take
 
 - **Finds your game.** Steam, Epic Games and Rockstar installs are detected for you.
 - **Looks after your saves.** Story progress is backed up before every install, and can be restored.
-- **Checks every file.** All 203 mod files are compared with known checksums. Missing or changed ones can be repaired.
+- **Checks every file.** All mod files are compared with known checksums. Missing or changed ones can be repaired.
 - **Keeps settings simple.** Connection profile, missions, shared world and in-game keys, all in one menu.
+- **Keeps itself up to date.** Each time it opens, it checks GitHub for a newer release, verifies its SHA-256 and restarts on it. Each release carries its own version of the mod, put in place the next time you install it.
+- **Lets you change your mind.** Enable or disable the mod without starting the game, or cancel a launch within 5 seconds.
 - **Speaks English and French.** It follows Windows, and FR / EN at the top right switches it.
 
 <h2><img src="./assets/readme/title-safety-en.webp" width="100%" alt="Stay out of trouble"></h2>
@@ -55,7 +57,7 @@ The mod must never be in the game folder when you play online. The launcher take
 > [!WARNING]
 > Never go online with the mod installed. Always start Red Dead Online from the launcher.
 
-- **Private by default.** Port opening, public listing, log uploads and automatic mod updates are turned off. The launcher creates no firewall rule.
+- **Private by default.** Port opening, public listing, log uploads and the mod's own updater are turned off. The launcher creates no firewall rule.
 - **Antivirus alerts.** Some antivirus tools have flagged the mod's loader. The launcher never changes your antivirus settings. The mod's source code is in `source-mod.zip` so you can check it yourself.
 - **Script Hook RDR2 is not included.** Its author does not allow redistribution. The launcher downloads it from [dev-c.com](https://www.dev-c.com/rdr2/scripthookrdr2/) and checks its SHA-256 before use.
 - **Your files.** Settings, backups and the log are stored in `%LOCALAPPDATA%\FrontierCoop`.
@@ -77,6 +79,8 @@ The program is written to `target\release\frontier.exe`.
 <br>
 
 - `windres`, from [llvm-mingw](https://github.com/mstorsjo/llvm-mingw), adds the icon. Without it, the build still works.
+- To publish an update, raise the version in `Cargo.toml` and `launcher.rc`, then publish a release tagged with that version, with the exe attached as `RDR2-Coop-Launcher.exe`. Launchers only see public releases.
+- For a new mod version, also replace `pack.zip`, `hashes` and `source-mod.zip`, and change `MOD` in `src/main.rs`.
 - The install test runs on a fake game folder and downloads Script Hook RDR2. To reuse a copy you already have, set `HOOK_TEST` to the path of its zip.
 
 | Path | Content |

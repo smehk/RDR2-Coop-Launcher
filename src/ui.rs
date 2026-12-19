@@ -1,7 +1,10 @@
 // Interface du launcher, sur le modèle des menus de RDR2. La logique d'installation reste dans main.rs.
 use super::*;
 use eframe::egui::*;
-use std::sync::{mpsc, OnceLock};
+use std::{
+    sync::{mpsc, OnceLock},
+    time::{Duration, Instant},
+};
 
 const RED: Color32 = Color32::from_rgb(190, 8, 8);
 const HOT: Color32 = Color32::from_rgb(236, 8, 6);
@@ -11,6 +14,8 @@ const ASH: Color32 = Color32::from_rgb(176, 168, 162);
 const INK: Color32 = Color32::BLACK;
 const EDGE: f32 = 56.;
 const PAD: f32 = 16.;
+/// Temps laissé pour annuler avant que le jeu soit lancé.
+const WAIT: Duration = Duration::from_secs(5);
 const TABS: [&str; 6] = [
     "JOUER",
     "INSTALLATION",
@@ -248,6 +253,9 @@ fn header(u: &mut Ui, t: &str) {
         head(44.),
         Color32::WHITE,
     );
+}
+fn twice(u: &Ui) -> bool {
+    u.input(|i| i.pointer.button_double_clicked(PointerButton::Primary))
 }
 fn section(u: &mut Ui, t: &str) {
     let t = tr(t);
@@ -612,6 +620,13 @@ fn chrome(u: &mut Ui, full: Rect) {
 }
 
 #[derive(Clone, Copy, PartialEq)]
+enum Mod {
+    None,
+    Off,
+    Dated,
+    On,
+}
+#[derive(Clone, Copy, PartialEq)]
 enum Mood {
     Calm,
     Good,
@@ -628,7 +643,17 @@ struct App {
     msg: String,
     mood: Mood,
     hint: &'static str,
-    rx: Option<mpsc::Receiver<R2>>,
+    rx: Option<mpsc::Receiver<Step>>,
+    /// Choix ouvert sur l'accueil : Coop (false) ou Online (true).
+    choice: Option<bool>,
+    /// Présent tant que le lancement peut être annulé ; le lâcher l'annule.
+    stop: Option<mpsc::Sender<()>>,
+    soon: Option<Instant>,
+    news: Option<mpsc::Receiver<maj::News>>,
+    /// Le mod en place date d'une version précédente du launcher.
+    dated: bool,
+    /// Le mod a déjà été installé ici, même s'il n'est plus dans le jeu.
+    known: bool,
     found: Vec<(P, usize)>,
     confirm: Option<P>,
     online: bool,
@@ -638,6 +663,10 @@ struct App {
     kit: Kit,
 }
 type R2 = Result<String, String>;
+enum Step {
+    Soon,
+    End(R2),
+}
 fn saves(p: &Path) -> usize {
     fs::read_dir(p)
         .into_iter()
@@ -683,6 +712,12 @@ impl App {
             mood: Mood::Calm,
             hint: "",
             rx: None,
+            choice: None,
+            stop: None,
+            soon: None,
+            news: None,
+            dated: false,
+            known: false,
             found,
             confirm: None,
             online: false,
@@ -701,6 +736,9 @@ impl App {
     }
     fn refresh(&mut self) {
         self.ready = self.game.dir.join(DLL).exists();
+        let placed = fs::read_to_string(self.game.home().join("managed"));
+        self.known = placed.is_ok();
+        self.dated = self.ready && placed.is_ok_and(|v| v != MOD);
         let now = self.game.current();
         if !now.is_empty() {
             self.applied = Config::read(&now);
@@ -745,34 +783,43 @@ impl App {
             self.tab = tab;
             self.since = ctx.input(|i| i.time);
             self.confirm = None;
+            if self.rx.is_none() {
+                self.choice = None;
+            }
             self.refresh();
         }
     }
     fn act(&mut self, id: usize) {
         let (tx, rx) = mpsc::channel();
         self.rx = Some(rx);
+        let (stop, stopped) = mpsc::channel();
+        self.stop = (id < 2).then_some(stop);
         let (game, c) = (self.game.clone(), self.c.clone());
         let p = self.confirm.take().unwrap_or_default();
         self.mood = Mood::Calm;
         self.msg = match id {
             0 => "Vérification du mod, puis lancement du jeu…",
-            1 => "Retrait du mod, puis lancement du jeu…",
+            1 => "Préparation du jeu sans le mod…",
             2 => "Installation du mod…",
             3 => "Réparation du mod…",
             4 => "Contrôle des fichiers…",
-            5 => "Retrait du mod…",
+            5 => "Désactivation du mod…",
             6 => "Copie de ta progression…",
             7 => "Restauration de ta progression…",
             _ => "Ouverture du dossier…",
         }
         .into();
         std::thread::spawn(move || {
-            let m = action(game, c, id, p).map_err(|e| e.to_string());
+            let start = || {
+                let _ = tx.send(Step::Soon);
+                stopped.recv_timeout(WAIT) == Err(mpsc::RecvTimeoutError::Timeout)
+            };
+            let m = action(game, c, id, p, start).map_err(|e| e.to_string());
             log(&match &m {
                 Ok(t) => t.clone(),
                 Err(e) => tf("Arrêt : {}", &[&tr(e)]),
             });
-            let _ = tx.send(m);
+            let _ = tx.send(Step::End(m));
         });
     }
     fn select(&mut self) {
@@ -924,7 +971,11 @@ impl App {
         } else {
             tr(self.hint)
         };
-        let n = p.layout_no_wrap(tr("Mod 0.9.2.1, non officiel").into(), text(15.), ASH);
+        let n = p.layout_no_wrap(
+            tf("Launcher {}, mod {} non officiel", &[&maj::VERSION, &MOD]),
+            text(15.),
+            ASH,
+        );
         let nx = r.right() - EDGE - n.size().x;
         p.galley(pos2(nx, r.center().y - n.size().y / 2.), n, ASH);
         let g = p.layout(msg.to_string(), text(18.), BONE, nx - x - 50.);
@@ -940,7 +991,12 @@ impl App {
         u.painter()
             .image(k.panel.id(), back, whole(), Color32::from_black_alpha(238));
         let left = Rect::from_min_size(back.min + vec2(26., 20.), vec2(W, back.height() - 28.));
+        let mut rows = [Rect::NOTHING; 2];
         u.allocate_new_ui(UiBuilder::new().max_rect(left), |u| {
+            let free = self.rx.is_none();
+            if !free {
+                u.disable();
+            }
             let tall = ((W - 28.) / k.coop.aspect_ratio()).min(156.);
             let size = vec2(W, tall + 8.);
             let (r, _) = u.allocate_exact_size(size, Sense::hover());
@@ -953,24 +1009,20 @@ impl App {
                 u.painter().image(k.online.id(), logo, whole(), fade(a));
             }
             rule(u);
-            let free = self.rx.is_none();
-            self.run(
-                u,
-                "RED DEAD COOP HISTOIRE",
-                58.,
-                true,
-                0,
-                "Installe ou vérifie le mod, applique ton rôle, puis lance le jeu.",
-            );
-            let over = self.run(
-                u,
-                "RED DEAD ONLINE",
-                50.,
-                false,
-                1,
-                "Retire le mod, puis lance le jeu standard. Tes réglages sont conservés.",
-            );
-            self.online = over || (!free && self.online);
+            let (coop, _) = item(u, "RED DEAD COOP HISTOIRE", End::Nothing, 58., free);
+            self.tell(&coop, "Jouer l’histoire à deux, avec le mod.");
+            let (online, _) = item(u, "RED DEAD ONLINE", End::Nothing, 50., false);
+            let over = self.tell(&online, "Jouer en ligne, sans le mod.");
+            self.online = self.choice.unwrap_or(over);
+            rows = [coop.rect, online.rect];
+            for (i, s) in [coop, online].into_iter().enumerate() {
+                let (me, at) = (Some(i == 1), s.rect.right_center() - vec2(PAD + 6., 0.));
+                let on = self.choice == me;
+                chevron(u.painter(), at, 1., if on { HOT } else { BONE });
+                if s.clicked() && !twice(u) {
+                    self.choice = if on { None } else { me };
+                }
+            }
             let role = if self.c.host { "Hébergeur" } else { "Invité" };
             let (s, n) = item(u, "Rôle", End::Pick(role), 40., false);
             self.tell(
@@ -982,15 +1034,28 @@ impl App {
             }
             field(u, "Pseudo", &mut self.c.name, 210., 24);
             self.shop(u);
-            let state = if self.ready { "Installé" } else { "Absent" };
+            let state = match self.state() {
+                Mod::None => "Non installé",
+                Mod::Off => "Désactivé",
+                Mod::Dated => "À mettre à jour",
+                Mod::On => "Activé",
+            };
             let (s, _) = item(u, "Mod coop", End::Text(state), 40., false);
-            self.tell(&s, "Installer, réparer, vérifier ou retirer le mod.");
+            self.tell(&s, "Installer, réparer, vérifier ou désactiver le mod.");
             if s.clicked() {
                 self.go(&u.ctx().clone(), 1);
             }
             close(u, "");
         });
         let top = (full.top() + full.height() * 0.6).max(full.top() + 400.);
+        if let Some(online) = self.choice {
+            self.choose(
+                u,
+                online,
+                pos2(back.right() + 6., rows[online as usize].top()),
+                top,
+            );
+        }
         let right = Rect::from_min_max(
             pos2(back.right() + 44., top),
             pos2(full.right() - EDGE, foot.top()),
@@ -1026,6 +1091,117 @@ impl App {
                 say(u, t, 17., SUN);
             }
         });
+    }
+    /// Suit la mise à jour du launcher. Il ne redémarre que si rien n'est en cours ni modifié.
+    fn renew(&mut self, ctx: &Context) {
+        let Some(n) = self.news.as_ref().and_then(|r| r.try_recv().ok()) else {
+            return;
+        };
+        let free = self.rx.is_none();
+        let (mood, msg) = match n {
+            maj::News::Done => (
+                Mood::Good,
+                tf("Launcher mis à jour : version {}.", &[&maj::VERSION]),
+            ),
+            maj::News::Loading(v) => (Mood::Calm, tf("Mise à jour {} : téléchargement…", &[&v])),
+            maj::News::Ready(v) => {
+                let quiet = free && self.choice.is_none() && self.c == self.applied;
+                if quiet && maj::restart().is_ok() {
+                    ctx.send_viewport_cmd(ViewportCommand::Close);
+                }
+                let t = "Version {} installée. Elle s’ouvrira au prochain démarrage.";
+                (Mood::Good, tf(t, &[&v]))
+            }
+            maj::News::Blocked(v) => (
+                Mood::Bad,
+                tf(
+                    "Mise à jour {} impossible. Télécharge-la sur GitHub.",
+                    &[&v],
+                ),
+            ),
+        };
+        if free {
+            (self.mood, self.msg) = (mood, msg);
+        }
+    }
+    fn state(&self) -> Mod {
+        match (self.ready, self.dated, self.known) {
+            (true, true, _) => Mod::Dated,
+            (true, ..) => Mod::On,
+            (_, _, true) => Mod::Off,
+            _ => Mod::None,
+        }
+    }
+    /// Secondes restantes avant le lancement.
+    fn left(&self) -> Option<f32> {
+        let t = self.soon?.saturating_duration_since(Instant::now());
+        Some(t.as_secs_f32().ceil())
+    }
+    /// Panneau à droite du bouton cliqué : avec ou sans lancement, puis de quoi annuler.
+    /// Il reste au-dessus de `low`, où commencent les consignes.
+    fn choose(&mut self, u: &mut Ui, online: bool, at: Pos2, low: f32) {
+        let wait = self.rx.is_some();
+        if wait && self.stop.is_none() {
+            return;
+        }
+        let one = wait
+            || match self.state() {
+                Mod::On => !online,
+                Mod::Dated => false,
+                _ => online,
+            };
+        let tall = if one { 72. } else { 120. };
+        let at = pos2(at.x, at.y.min(low - tall - 8.));
+        let back = Rect::from_min_size(at, vec2(390., tall));
+        let k = self.kit.panel.id();
+        u.painter()
+            .image(k, back, whole(), Color32::from_black_alpha(246));
+        let inside = UiBuilder::new().max_rect(back.shrink(14.));
+        u.allocate_new_ui(inside, |u| self.options(u, online, wait));
+    }
+    fn options(&mut self, u: &mut Ui, online: bool, wait: bool) {
+        // Le second clic d'un double-clic ne doit rien valider ni annuler.
+        let twice = twice(u);
+        if wait {
+            let left = self.left().map_or(String::new(), |n| format!("{n} s"));
+            let s = item(u, "Annuler le lancement", End::Text(&left), 44., true).0;
+            if s.clicked() && !twice {
+                self.stop = None;
+                self.soon = None;
+                self.msg = "Annulation du lancement…".into();
+            }
+            return;
+        }
+        let only = "Change seulement le mod. Le jeu reste fermé.";
+        let play = "Tes réglages sont appliqués, puis le jeu se lance.";
+        let bare = "Le jeu se lance sans le mod. Tes réglages sont conservés.";
+        let rows: &[_] = match (online, self.state()) {
+            (true, Mod::On | Mod::Dated) => &[
+                ("Désactiver le mod et lancer le jeu", 1, bare),
+                ("Désactiver le mod seulement", 5, only),
+            ],
+            (true, _) => &[("Lancer le jeu", 1, bare)],
+            (_, Mod::On) => &[("Lancer le jeu", 0, play)],
+            (_, Mod::Dated) => &[
+                ("Mettre à jour le mod et lancer le jeu", 0, play),
+                ("Mettre à jour le mod seulement", 2, only),
+            ],
+            (_, Mod::Off) => &[
+                ("Activer le mod et lancer le jeu", 0, play),
+                ("Activer le mod seulement", 2, only),
+            ],
+            (_, Mod::None) => &[
+                ("Installer le mod et lancer le jeu", 0, play),
+                ("Installer le mod seulement", 2, only),
+            ],
+        };
+        for &(t, id, hint) in rows {
+            let s = item(u, t, End::Nothing, 44., false).0;
+            self.tell(&s, hint);
+            if s.clicked() && !twice {
+                self.act(id);
+            }
+        }
     }
     /// Passe d'une installation trouvée à l'autre, ou ouvre la page Installation.
     fn shop(&mut self, u: &mut Ui) {
@@ -1086,10 +1262,11 @@ impl App {
             self.select();
         }
         section(u, "Mod coop");
-        let first = if self.ready {
-            "Réinstaller"
-        } else {
-            "Installer"
+        let first = match self.state() {
+            Mod::None => "Installer",
+            Mod::Off => "Activer",
+            Mod::Dated => "Mettre à jour",
+            Mod::On => "Réinstaller",
         };
         for (t, main, id, hint) in [
             (
@@ -1111,7 +1288,7 @@ impl App {
                 "Contrôle chaque fichier du mod sans rien modifier.",
             ),
             (
-                "Retirer",
+                "Désactiver",
                 false,
                 5,
                 "Enlève le mod du jeu. Tes réglages et tes sauvegardes restent.",
@@ -1229,7 +1406,7 @@ impl App {
         let hook = data().join("ScriptHook.zip").is_file();
         for (ok, t) in [
             (self.game.valid().is_ok(), "Jeu trouvé"),
-            (self.ready, "Mod installé"),
+            (self.ready, "Mod activé"),
             (self.game.saved().is_file(), "Réglages enregistrés"),
             (hook, "ScriptHook téléchargé"),
             (!self.copies.is_empty(), "Progression copiée"),
@@ -1304,7 +1481,8 @@ impl App {
         u.spacing_mut().item_spacing.y = 9.;
         for t in [
             "Les missions suivent l’histoire de l’hébergeur. Ferme le jeu avant de changer de rôle.",
-            "Pour jouer en ligne, passe toujours par Red Dead Online dans ce launcher : le mod est retiré avant le lancement.",
+            "Pour jouer en ligne, passe toujours par Red Dead Online dans ce launcher : le mod est désactivé avant le lancement.",
+            "Le launcher cherche sa mise à jour sur GitHub à chaque ouverture. Elle contient aussi la dernière version du mod.",
             "La partie n’est pas publiée. L’ouverture de ports, l’envoi de journaux et les mises à jour automatiques du mod sont désactivés.",
             "Application et mod non officiels, sans lien avec Rockstar Games. Mod : BigCheeseThe3st/rdr2-coop, licence GPL v3. ScriptHook : Alexander Blade. Polices : Kelly Slab et Rokkitt, licence OFL. Des antivirus ont signalé le chargeur du mod.",
         ] {
@@ -1322,7 +1500,11 @@ impl App {
     fn show(&mut self, ctx: &Context) {
         if let Some(rx) = &self.rx {
             let end = match rx.try_recv() {
-                Ok(r) => Some(r),
+                Ok(Step::End(r)) => Some(r),
+                Ok(Step::Soon) => {
+                    self.soon = self.stop.is_some().then(|| Instant::now() + WAIT);
+                    None
+                }
                 Err(mpsc::TryRecvError::Disconnected) => Some(Err(
                     "Opération interrompue. Ouvre Diagnostic pour le détail.".into(),
                 )),
@@ -1330,13 +1512,23 @@ impl App {
             };
             if let Some(r) = end {
                 self.rx = None;
+                self.stop = None;
+                self.soon = None;
+                self.choice = None;
                 self.mood = if r.is_ok() { Mood::Good } else { Mood::Bad };
                 self.msg = r.unwrap_or_else(|e| e);
                 self.refresh();
             }
         }
+        self.renew(ctx);
+        if let Some(n) = self.left() {
+            self.msg = tf("Lancement du jeu dans {} s…", &[&n]);
+        }
         self.hint = "";
-        Rank::begin(ctx, self.tab);
+        // Pendant l'attente, la ligne active est celle qui annule.
+        let wait = self.tab == 0 && self.stop.is_some();
+        let menu = if wait { TABS.len() } else { self.tab };
+        Rank::begin(ctx, menu);
         ctx.data_mut(|d| d.insert_temp(Id::new("ligne"), self.kit.row.id()));
         CentralPanel::default()
             .frame(Frame::new().fill(INK))
@@ -1364,7 +1556,7 @@ impl App {
                 let free = self.rx.is_none();
                 u.scope(|u| {
                     u.set_opacity(0.35 + 0.65 * e);
-                    if !free {
+                    if !free && (self.tab != 0 || self.stop.is_none()) {
                         u.disable();
                     }
                     if self.tab == 0 {
@@ -1452,6 +1644,15 @@ pub fn run(init_error: Option<String>) -> eframe::Result {
             let mut app = App::new(&cc.egui_ctx, init_error);
             #[cfg(feature = "shot")]
             app.pose();
+            let (tx, rx) = mpsc::channel();
+            app.news = Some(rx);
+            let ctx = cc.egui_ctx.clone();
+            std::thread::spawn(move || {
+                let _ = maj::look(|n| {
+                    let _ = tx.send(n);
+                    ctx.request_repaint();
+                });
+            });
             Ok(Box::new(app))
         }),
     )
@@ -1472,8 +1673,14 @@ impl App {
                 let (tx, rx) = mpsc::channel();
                 std::mem::forget(tx);
                 self.rx = Some(rx);
-                self.online = true;
-                self.msg = "Retrait du mod, puis lancement du jeu…".into();
+                self.choice = Some(true);
+                self.stop = Some(mpsc::channel().0);
+                self.soon = Some(Instant::now() + WAIT);
+            }
+            "coop" | "online" | "eteint" | "ancien" | "jamais" | "eteintonline" => {
+                self.choice = Some(s.ends_with("online"));
+                self.ready = !s.contains("eteint") && !s.contains("jamais");
+                (self.dated, self.known) = (s.contains("ancien"), !s.contains("jamais"));
             }
             "erreur" => {
                 self.mood = Mood::Bad;
@@ -1505,6 +1712,8 @@ mod tests {
         app.ready = true;
         app.c = Config::read("");
         app.applied = app.c.clone();
+        // Dossier absent : un clic de trop dans un test ne peut pas toucher au vrai jeu.
+        app.game.dir = P::from("absent");
         app.game.store = 0;
         app.found = vec![(app.game.dir.clone(), 0)];
         app
@@ -1532,6 +1741,8 @@ mod tests {
                 app.copies = vec![(P::from("copie"), stamp("1797703503705", true), 2)];
                 app.confirm = (pass > 1).then(|| P::from("copie"));
                 app.ready = pass % 2 == 0;
+                app.dated = pass == 2;
+                app.choice = [None, Some(true), Some(false), None][pass];
                 app.c.host = pass > 1;
                 app.c.smooth = if pass > 1 { 80 } else { 70 };
                 if pass == 3 {
@@ -1546,6 +1757,16 @@ mod tests {
                     let out = ctx.run(input, |c| app.show(c));
                     out.shapes.iter().for_each(|s| texts(&s.shape, &mut seen));
                 }
+            }
+        }
+        // Le panneau de droite, dans chaque état du mod.
+        app.tab = 0;
+        for n in 0..8 {
+            (app.ready, app.dated, app.known) = (n & 1 > 0, n & 2 > 0, n & 4 > 0);
+            for online in [false, true] {
+                app.choice = Some(online);
+                let out = ctx.run(RawInput::default(), |c| app.show(c));
+                out.shapes.iter().for_each(|s| texts(&s.shape, &mut seen));
             }
         }
         lang::set(false);
@@ -1637,7 +1858,46 @@ mod tests {
         assert_eq!(app.c.host, !host);
         play(&mut app, key(Key::ArrowLeft));
         assert_eq!(app.c.host, host);
-        assert!(app.rx.is_none());
+        // Chaque mode ouvre ses deux choix à droite, sans quitter le menu ; recliquer les ferme.
+        // Mod activé : Coop n'a plus qu'à lancer le jeu. Sinon, c'est Online.
+        for (y, online, ready) in [
+            (285., false, true),
+            (343., true, true),
+            (285., false, false),
+            (343., true, false),
+        ] {
+            app.ready = ready;
+            let rows = if online == ready { 8 } else { 7 };
+            assert_eq!(play(&mut app, click(200., y)).1, rows);
+            assert_eq!(app.choice, Some(online));
+            play(&mut app, vec![]);
+            play(&mut app, click(200., y));
+            assert_eq!(app.choice, None);
+            play(&mut app, vec![]);
+        }
+        // Le dossier de test est absent : le choix de droite est bien pris, puis refusé.
+        play(&mut app, click(200., 285.));
+        play(&mut app, click(600., 355.));
+        assert!(app.msg.starts_with("Installation du mod"), "{}", app.msg);
+        while app.rx.is_some() {
+            play(&mut app, vec![]);
+        }
+        assert!(app.mood == Mood::Bad && app.choice.is_none());
+        // Pendant l'attente, le panneau de droite annule le lancement.
+        let (stop, stopped) = mpsc::channel();
+        let (end, rx) = mpsc::channel();
+        (app.choice, app.stop, app.rx) = (Some(true), Some(stop), Some(rx));
+        end.send(Step::Soon).unwrap();
+        assert_eq!(play(&mut app, vec![]), (7, 7));
+        assert_eq!(app.msg, "Lancement du jeu dans 5 s…");
+        play(&mut app, click(600., 355.));
+        assert_eq!(stopped.try_recv(), Err(mpsc::TryRecvError::Disconnected));
+        end.send(Step::End(Ok(
+            "Lancement annulé. Le mod est désactivé.".into()
+        )))
+        .unwrap();
+        assert_eq!(play(&mut app, vec![]), (1, 6));
+        assert!(app.rx.is_none() && app.choice.is_none());
         // Réglages : une case change, puis Annuler remet la valeur enregistrée.
         play(&mut app, click(308., 41.));
         assert_eq!(app.tab, 2);

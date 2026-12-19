@@ -60,17 +60,71 @@ pub const TEXT: &[(&str, &str)] = &[
     ("Agrandir", "Maximize"),
     ("Fermer", "Close"),
     ("{} sur {}", "{} of {}"),
-    ("Mod 0.9.2.1, non officiel", "Mod 0.9.2.1, unofficial"),
+    (
+        "Launcher {}, mod {} non officiel",
+        "Launcher {}, unofficial mod {}",
+    ),
+    // Mise à jour
+    (
+        "Launcher mis à jour : version {}.",
+        "Launcher updated to version {}.",
+    ),
+    (
+        "Mise à jour {} : téléchargement…",
+        "Downloading update {}…",
+    ),
+    (
+        "Version {} installée. Elle s’ouvrira au prochain démarrage.",
+        "Version {} installed. It will open next time you start the launcher.",
+    ),
+    (
+        "Mise à jour {} impossible. Télécharge-la sur GitHub.",
+        "Update {} could not be installed. Download it from GitHub.",
+    ),
+    (
+        "Empreinte de la mise à jour différente.",
+        "The update does not match its checksum.",
+    ),
+    ("Launcher {} installé.", "Launcher {} installed."),
+    ("À mettre à jour", "Update needed"),
+    (
+        "Une version plus ancienne du mod est en place. Installe le mod.",
+        "An older version of the mod is in place. Install the mod.",
+    ),
+    (
+        "Le launcher cherche sa mise à jour sur GitHub à chaque ouverture. Elle contient aussi la dernière version du mod.",
+        "The launcher looks for its update on GitHub each time it opens. It also brings the latest version of the mod.",
+    ),
     // Accueil
     ("RED DEAD COOP HISTOIRE", "RED DEAD COOP STORY"),
+    ("Jouer l’histoire à deux, avec le mod.", "Play the story together, with the mod."),
+    ("Jouer en ligne, sans le mod.", "Play online, without the mod."),
     (
-        "Installe ou vérifie le mod, applique ton rôle, puis lance le jeu.",
-        "Installs or checks the mod, applies your role, then starts the game.",
+        "Installer le mod et lancer le jeu",
+        "Install the mod and start the game",
     ),
+    ("Installer le mod seulement", "Only install the mod"),
+    ("Désactiver le mod et lancer le jeu", "Disable the mod and start the game"),
+    ("Désactiver le mod seulement", "Only disable the mod"),
+    ("Lancer le jeu", "Start the game"),
+    ("Activer le mod et lancer le jeu", "Enable the mod and start the game"),
+    ("Activer le mod seulement", "Only enable the mod"),
+    ("Mettre à jour le mod et lancer le jeu", "Update the mod and start the game"),
+    ("Mettre à jour le mod seulement", "Only update the mod"),
+    ("Change seulement le mod. Le jeu reste fermé.", "Only changes the mod. The game stays closed."),
+    ("Désactivé", "Disabled"),
+    ("Activer", "Enable"),
+    ("Mettre à jour", "Update"),
+    ("Annuler le lancement", "Cancel launch"),
+    ("Annulation du lancement…", "Cancelling the launch…"),
     (
-        "Retire le mod, puis lance le jeu standard. Tes réglages sont conservés.",
-        "Removes the mod, then starts the standard game. Your settings are kept.",
+        "Lancement du jeu dans {} s…",
+        "Starting the game in {} s…",
     ),
+    ("Lancement annulé. Le mod est activé.", "Launch cancelled. The mod is enabled."),
+    ("Lancement annulé. Le mod est désactivé.", "Launch cancelled. The mod is disabled."),
+    ("Tes réglages sont appliqués, puis le jeu se lance.", "Applies your settings, then starts the game."),
+    ("Le jeu se lance sans le mod. Tes réglages sont conservés.", "Starts the game without the mod. Your settings are kept."),
     ("Rôle", "Role"),
     ("Hébergeur", "Host"),
     ("Invité", "Guest"),
@@ -85,12 +139,9 @@ pub const TEXT: &[(&str, &str)] = &[
         "The store where the game was bought.",
     ),
     ("Mod coop", "Coop mod"),
-    ("Installé", "Installed"),
-    ("Absent", "Not installed"),
-    (
-        "Installer, réparer, vérifier ou retirer le mod.",
-        "Install, repair, check or remove the mod.",
-    ),
+    ("Activé", "Enabled"),
+    ("Non installé", "Not installed"),
+    ("Installer, réparer, vérifier ou désactiver le mod.", "Install, repair, check or disable the mod."),
     ("TU HÉBERGES LA PARTIE", "YOU ARE THE HOST"),
     ("TU REJOINS TON AMI", "YOU ARE JOINING YOUR FRIEND"),
     (
@@ -148,7 +199,7 @@ pub const TEXT: &[(&str, &str)] = &[
     ("Installer", "Install"),
     ("Réparer", "Repair"),
     ("Vérifier", "Check"),
-    ("Retirer", "Remove"),
+    ("Désactiver", "Disable"),
     (
         "Copie ta progression, installe le mod et applique tes réglages.",
         "Backs up your progress, installs the mod and applies your settings.",
@@ -299,7 +350,7 @@ pub const TEXT: &[(&str, &str)] = &[
     // Diagnostic
     ("État", "Status"),
     ("Jeu trouvé", "Game found"),
-    ("Mod installé", "Mod installed"),
+    ("Mod activé", "Mod enabled"),
     ("Réglages enregistrés", "Settings saved"),
     ("ScriptHook téléchargé", "ScriptHook downloaded"),
     ("Progression copiée", "Progress backed up"),
@@ -351,7 +402,7 @@ pub const TEXT: &[(&str, &str)] = &[
         "Missions follow the host’s story. Close the game before you change roles.",
     ),
     (
-        "Pour jouer en ligne, passe toujours par Red Dead Online dans ce launcher : le mod est retiré avant le lancement.",
+        "Pour jouer en ligne, passe toujours par Red Dead Online dans ce launcher : le mod est désactivé avant le lancement.",
         "To play online, always use Red Dead Online in this launcher: the mod is removed before the game starts.",
     ),
     (
@@ -367,14 +418,11 @@ pub const TEXT: &[(&str, &str)] = &[
         "Vérification du mod, puis lancement du jeu…",
         "Checking the mod, then starting the game…",
     ),
-    (
-        "Retrait du mod, puis lancement du jeu…",
-        "Removing the mod, then starting the game…",
-    ),
+    ("Préparation du jeu sans le mod…", "Getting the game ready without the mod…"),
     ("Installation du mod…", "Installing the mod…"),
     ("Réparation du mod…", "Repairing the mod…"),
     ("Contrôle des fichiers…", "Checking files…"),
-    ("Retrait du mod…", "Removing the mod…"),
+    ("Désactivation du mod…", "Disabling the mod…"),
     ("Copie de ta progression…", "Backing up your progress…"),
     (
         "Restauration de ta progression…",
@@ -392,21 +440,12 @@ pub const TEXT: &[(&str, &str)] = &[
         "{} files restored. The earlier saves were backed up first.",
     ),
     (
-        "Mod vérifié : les 203 fichiers sont en place.",
-        "Mod checked: all 203 files are in place.",
+        "Mod vérifié : tous les fichiers sont en place.",
+        "Mod checked: all files are in place.",
     ),
-    (
-        "Mod installé et vérifié, réglages enregistrés.",
-        "Mod installed and checked, settings saved.",
-    ),
-    (
-        "Mod retiré. Profil et sauvegardes conservés.",
-        "Mod removed. Your profile and saves are kept.",
-    ),
-    (
-        "Mod retiré, le jeu se lance. Choisis Online dans le menu du jeu.",
-        "Mod removed, the game is starting. Choose Online in the game menu.",
-    ),
+    ("Mod activé et vérifié, réglages enregistrés.", "Mod enabled and checked, settings saved."),
+    ("Mod désactivé. Tes réglages et tes sauvegardes sont conservés.", "Mod disabled. Your settings and saves are kept."),
+    ("Le jeu se lance sans le mod. Choisis Online dans le menu du jeu.", "The game is starting without the mod. Choose Online in the game menu."),
     (
         "Le jeu se lance. Charge une sauvegarde Histoire.",
         "The game is starting. Load a Story save.",
