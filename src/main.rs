@@ -627,7 +627,7 @@ fn init() -> R<()> {
     }
     put(
         &data().join("LICENSE-mod.txt"),
-        include_bytes!("../LICENSE-mod.txt"),
+        include_bytes!("../LICENSE"),
     )?;
     Ok(())
 }
@@ -718,7 +718,7 @@ mod tests {
     #[test]
     fn cycle() -> R<()> {
         let _alone = ALONE.lock();
-        let base = env::current_dir()?.join(format!("essai-{}", now()));
+        let base = env::temp_dir().join(format!("frontier-essai-{}", now()));
         fs::create_dir(&base)?;
         env::set_var("LOCALAPPDATA", &base);
         env::set_var("MOCK_GAME", "1");
